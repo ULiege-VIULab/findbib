@@ -1,8 +1,7 @@
 # findbib: find a BibTeX entry in your own files, or get a clean one from its DOI
 
-> **Tentative README, version 0.1.0.dev0 (November 2026).** findbib is not on
-> PyPI yet; the shared bibliography server (`find.uliege.be/bib`) does not
-> exist yet. Both are described here as planned.
+> **Version 0.1.0 (November 2026).** The shared bibliography server
+> (`find.uliege.be/bib`) does not exist yet; it is described here as planned.
 
 findbib is the successor of [doi2bib](https://github.com/vandroogenbroeckmarc/doi2bib),
 written by **Marc Van Droogenbroeck** with **Renaud Vandeghen**, who helped
@@ -15,8 +14,9 @@ in your own BibTeX files:
 - if nothing is found in your files, Enter fetches the entry online with the
   doi2bib pipeline, and saves it so that you will find it locally next time.
 
-Everything runs on your computer: `findbib` starts a small local server on
-127.0.0.1 and opens your browser on it.
+Everything runs on your computer: `findbib` alone starts a small local server
+on 127.0.0.1 and opens your browser on it; `findbib` followed by a text or a
+DOI prints the entry in the console.
 
 ## Features
 
@@ -32,20 +32,18 @@ Everything runs on your computer: `findbib` starts a small local server on
 - **Your own data folder**: findbib reads every `.bib` file of one folder (and
   its sub-folders). The folder can be changed in the page, on the command line
   (`--data-dir`) or with `FINDBIB_DATA_DIR`.
-- **Fast**: about 1.3 s to load 12,400 entries and under 10 ms per search on a
-  laptop (measured on the ULiège bibliography; your timing will differ).
-  Files are re-read only when they change.
 - **Shared bibliographies**: `findbib update` downloads bibliographies published
   by a server (raw `.bib`, zipped, gzipped, or a prebuilt index) and only
-  downloads the files that changed (SHA-256 check). See [docs/manifest.md](docs/manifest.md).
+  downloads the files that changed (SHA-256 check). See
+  [docs/manifest.md](https://github.com/ULiege-VIULab/findbib/blob/main/docs/manifest.md).
 
-### Clean BibTeX from a DOI (the doi2bib features, unchanged)
+### Clean BibTeX from a DOI (the doi2bib features)
 
 - corrects misformed Crossref fields given a DOI;
 - replaces keys by a nomenclature containing the first author's name, the year of
   publication, the first word(s) of the title and the venue (`Barnich2011ViBe-ieee-tip`);
 - substitutes journal/proceedings names by a `@string` macro if available, and
-  suggests a short abbreviation otherwise (ISSN LTWA);
+  can suggest a short abbreviation otherwise (if you have the ISSN LTWA, see below);
 - transforms Unicode characters (UTF-8) into 7-bit ASCII LaTeX;
 - protects capitalised words of the title (`{ViBe}`, `{Gaussian}`, `{3D}`) whenever possible;
 - guesses page numbers when the web page mentions them or when the PDF is publicly available;
@@ -57,7 +55,10 @@ Everything runs on your computer: `findbib` starts a small local server on
 - conferences without DOIs: NeurIPS, ICLR, ICML/PMLR and OpenReview links;
 - arXiv entries whose author list ends with "et al." are completed from arxiv.org.
 
-The output for a given DOI is meant to be **identical** to doi2bib's. This was
+The output for a given DOI is meant to be **identical** to doi2bib's, except for
+a few corrections and for the abbreviations suggested from the ISSN LTWA, which
+you have to provide (see [Abbreviations](#abbreviations-from-the-doi2bib-readme)).
+This was
 checked on 13 test cases (journal, IEEE/ACM/Springer/SPIE conferences, MDPI,
 Elsevier, arXiv, Research Square, an unknown DOI) by running both programs on
 the same recorded answers (`tests/`); it still has to be checked against the
@@ -68,28 +69,32 @@ live services.
 Python 3.9 or later.
 
 ```bash
-# once published on PyPI (not yet):
 pip install findbib
-# today, from a clone of the repository:
+# optional: headless Chrome, used as a last resort for Springer's bot wall,
+# MDPI/ACM page counts and the NeurIPS virtual site (needs Google Chrome)
+pip install "findbib[browser]"
+```
+
+[pipx](https://pipx.pypa.io/) (`pipx install findbib`) keeps findbib and its
+dependencies apart from your other Python packages. To install the development
+version from a clone of the repository:
+
+```bash
 git clone https://github.com/ULiege-VIULab/findbib.git
 cd findbib
 pip install .
-# optional: headless Chrome, used as a last resort for Springer's bot wall,
-# MDPI/ACM page counts and the NeurIPS virtual site (needs Google Chrome)
-pip install ".[browser]"
 ```
-
-[pipx](https://pipx.pypa.io/) (`pipx install .`) keeps findbib and its
-dependencies apart from your other Python packages.
 
 ## Usage
 
 ```bash
 findbib                                   # opens the search page in your browser
+findbib 10.1109/TIP.2010.2101613          # print one entry: local if you have it, otherwise online
+findbib vibe background                   # print the best local match (other matches: noted on stderr)
 findbib search droogenbroeck vibe 2011    # list matching entries
 findbib get Barnich2011ViBe --mode short  # print one entry
-findbib get 10.1109/TIP.2010.2101613      # local if you have it, otherwise online
-findbib doi 10.1109/TIP.2010.2101613      # always online: exactly what doi2bib did
+findbib get index                         # 'get' is only needed if the text is a command name
+findbib doi 10.1109/TIP.2010.2101613      # always online, like doi2bib
 findbib doi -vv https://doi.org/10.1145/3552437.3558545
 findbib update                            # download the shared bibliographies
 findbib info                              # folders, number of entries, parse problems
@@ -98,7 +103,7 @@ findbib info                              # folders, number of entries, parse pr
 | doi2bib | findbib |
 |---|---|
 | `doi2bib 10.1109/TIP.2010.2101613` | `findbib doi 10.1109/TIP.2010.2101613` |
-| `doi2bib -v …`, `-vv …` | `findbib doi -v …`, `-vv …` |
+| `doi2bib -v …`, `-vv …` | `findbib doi -vv …`, `-vvv …` (`-v` only shows the decisions) |
 | warnings mixed with the entry on stdout | entry on stdout, warnings on stderr, so `findbib doi X >> refs.bib` only appends the entry |
 
 The command is called `findbib doi` rather than `doi2bib` because the name
@@ -128,8 +133,9 @@ settings* at the bottom of the page). Rules:
 
 ## Network and privacy
 
-findbib contacts the network only when you press Enter on something that is
-not in your files, or when you run `findbib update`.
+findbib contacts the network only when you look up a DOI, an arXiv id or a
+supported URL that is not in your files (in the page or in the console), or
+when you run `findbib doi` or `findbib update`.
 
 - doi.org (DOI content negotiation, as doi2bib),
   [Crossref](https://api.crossref.org/), Unpaywall, arxiv.org, OpenReview,
@@ -150,8 +156,8 @@ not in your files, or when you run `findbib update`.
 findbib, like doi2bib, was initially tuned for electrical engineering and
 computer science, but works for many other domains. To keep references
 consistent, journal and conference names are replaced by the `@string`
-macros of [abbreviation.bib](src/findbib/data/abbreviation.bib), with its
-companion [abbreviation-short.bib](src/findbib/data/abbreviation-short.bib)
+macros of [abbreviation.bib](https://github.com/ULiege-VIULab/findbib/blob/main/src/findbib/data/abbreviation.bib), with its
+companion [abbreviation-short.bib](https://github.com/ULiege-VIULab/findbib/blob/main/src/findbib/data/abbreviation-short.bib)
 for short names. To switch from long to short names in a LaTeX document, only
 replace `abbreviation` by `abbreviation-short` (the abbreviation file must come
 first):
@@ -159,18 +165,26 @@ first):
     \bibliography{bib/abbreviation,bib/myrefs}
     \bibliography{bib/abbreviation-short,bib/myrefs}
 
-If no macro is found, findbib suggests an abbreviation in the
+If no macro is found, findbib can suggest an abbreviation in the
 `shortjournalproceedings` field, following the ISSN List of Title Word
-Abbreviations (LTWA, file `abbrev.txt.gz`). It is up to you to keep it or to
-add it to your own copy of the abbreviation files. The search page can also
-show any entry with full or short names directly.
+Abbreviations (LTWA). It is up to you to keep it or to add it to your own copy
+of the abbreviation files. The search page can also show any entry with full
+or short names directly.
+
+The LTWA belongs to the ISSN International Centre: findbib neither ships nor
+downloads it. If you have a copy (the CSV published by ISSN, or doi2bib's
+`abbrev.txt.gz`), set `FINDBIB_LTWA=/path/to/file`. Without it, entries simply
+have no `shortjournalproceedings`; the `@string` macros do not depend on it.
 
 Migrating from doi2bib: `BIBLIOGRAPHYDIR` is no longer required. If it is set
 and `$BIBLIOGRAPHYDIR/bib/abbreviation.bib` exists, it is still used for DOI
 lookups from the command line; otherwise the `abbreviation.bib` of your data
 folder, then the copy shipped with findbib. The raw doi.org answers that
 doi2bib saved in `$BIBLIOGRAPHYDIR/log` now go to the user log folder
-(`.../findbib/doi-raw`).
+(`.../findbib/doi-raw`), named after the percent-encoded DOI (`<DOI>.bib`).
+Next to it, `<DOI>.json` records every answer received during the lookup (URL,
+status code, headers, body); a URL without a DOI is recorded under a timestamp.
+`findbib.doi.replay("<file>.json")` rebuilds the entry offline from a record.
 
 ## Some excellent reasons to prefer findbib (doi2bib) to what Google Scholar provides
 
@@ -209,7 +223,8 @@ Conference on Computer Vision and Pattern Recognition (CVPR)") by short ones
 A group can publish its bibliography as static files plus a `manifest.json`
 listing each file with its size and SHA-256. `findbib update` installs them
 in `<data folder>/<id>/`, downloads only what changed and never touches your
-own files. The format is in [docs/manifest.md](docs/manifest.md); the default
+own files. The format is in
+[docs/manifest.md](https://github.com/ULiege-VIULab/findbib/blob/main/docs/manifest.md); the default
 source will be `https://find.uliege.be/bib/manifest.json` (not online yet).
 Only publish files that may be redistributed.
 
@@ -222,7 +237,7 @@ src/findbib/
   index.py        SQLite index (cache)    update.py   manifest downloads
   lookup.py       Enter: local, then online
   bibparse.py     lossless BibTeX parser  latex.py    LaTeX -> Unicode
-  data/           abbreviation.bib, abbreviation-short.bib, abbrev.txt.gz (LTWA)
+  data/           abbreviation.bib, abbreviation-short.bib
   doi/            the former doi2bib, one module per concern:
     pipeline.py     doi.org content negotiation and the 13 steps of get_entry
     resolve.py      DOI / arXiv / conference URL dispatch
@@ -230,6 +245,7 @@ src/findbib/
     conferences/    neurips, openreview, iclr, pmlr (+ metadata tables)
     preprints.py authors.py keys.py matching.py formatting.py ltwa.py
     crossref.py geo.py pdf.py browser.py net.py settings.py log.py
+    record.py       records the answers of a lookup and replays them offline
 ```
 
 ```bash
@@ -254,9 +270,9 @@ missing `shortjournalproceedings` field).
 
 ## Current version and future plans
 
-0.1.0.dev0 (November 2026): first version of the package. Planned: publication
-on PyPI, the shared bibliography server, live tests against doi.org, and a way
-to search Crossref by title when no DOI is known.
+0.1.0 (November 2026): first version of the package. Planned: the
+shared bibliography server, live tests against doi.org, and a way to search
+Crossref by title when no DOI is known.
 
 ## Use at your own risk
 
@@ -276,4 +292,4 @@ Some initial doi2bib code (largely modified since) came from a GitHub site
 that we cannot trace back. If you wrote it, please tell us and we will credit
 you. We are also grateful to all the developers who make their code available.
 
-Licence: [GNU Affero General Public License v3.0](LICENSE), like doi2bib.
+Licence: [GNU Affero General Public License v3.0](https://github.com/ULiege-VIULab/findbib/blob/main/LICENSE), like doi2bib.
