@@ -1,0 +1,11 @@
+# Extra files for the source distribution (sdist). The wheel only ships
+# src/findbib (code + data/ + static/), see [tool.setuptools] in pyproject.toml.
+include tests/conftest.py
+include docs/manifest.md
+include CHANGELOG.md
+include docs/developers.md
+# Never ship private or generated material, even if it lands in the tree.
+# The ISSN LTWA must not be redistributed.
+global-exclude abbrev.txt* ltwa_*.csv
+global-exclude *.sqlite *.sqlite3 all.bib findbib-fetched.bib .DS_Store *.py[cod]
+prune docs/_private

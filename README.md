@@ -1,68 +1,26 @@
-# findbib: find a BibTeX entry in your own files, or get a clean one from its DOI
+# findbib: clean, normalized BibTeX entries
 
-> **Version 0.1.0 (November 2026).** The shared bibliography server
-> (`find.uliege.be/bib`) does not exist yet; it is described here as planned.
+> **Version 1.0.0 (December 2026)**
 
-findbib is the successor of [doi2bib](https://github.com/vandroogenbroeckmarc/doi2bib),
-written by **Marc Van Droogenbroeck** with **Renaud Vandeghen**, who helped
-design and write doi2bib. It keeps everything doi2bib does and adds a search
-in your own BibTeX files:
+findbib has two purposes:
 
-- type a few words (author, title, year, acronym, citation key, DOI, arXiv id…)
-  in a single field: suggestions appear below it as you type;
-- choose one with the arrow keys and press Enter to see its BibTeX entry;
-- if nothing is found in your files, Enter fetches the entry online with the
-  doi2bib pipeline, and saves it so that you will find it locally next time.
+1. **Provide a clean BibTeX entry** from a DOI, an arXiv id or the link of a paper, ready to
+   cite, without the hand corrections that most sources need.
+2. **Print normalized entries.** The same paper gets different entries from Google
+   Scholar, dblp, OpenReview, Crossref or the publisher, and they change over time.
+   findbib always writes them the same way: the same rules for keys, titles, authors
+   and pages, and the same names of journals, conferences, publishers and cities,
+   taken from `strings.bib` (see [Names of journals and conferences](#names-of-journals-and-conferences)).
 
-Everything runs on your computer: `findbib` alone starts a small local server
-on 127.0.0.1 and opens your browser on it; `findbib` followed by a text or a
-DOI prints the entry in the console.
+It works in two modes:
 
-## Features
+- **(A) Command line**: convert a DOI or a URL into a BibTeX entry
+  (`findbib 10.1109/TIP.2010.2101613`).
+- **(B) Web page**: the same page as https://findbib.uliege.be, run on your own
+  computer (`findbib` alone), to search interactively in the findbib library and your
+  own `.bib` files, and fetch online what is not there.
 
-### Search in your own bibliography (new)
-
-- **One field for everything**: words of the title, author names (accents optional:
-  `deliege` finds `Deli{\`e}ge`), year, journal or conference acronym (`tip`,
-  `cvpr`), key, DOI. Every word must match; results are ranked (year, author,
-  title and venue count more than other fields), then by most recent year.
-- **Three ways to show an entry**: *as in the file* (`@string` macros kept,
-  e.g. `booktitle = ieee-c-icvprx`), *full names* (macros expanded with
-  `abbreviation.bib`) or *abbreviated names* (with `abbreviation-short.bib`).
-- **Your own data folder**: findbib reads every `.bib` file of one folder (and
-  its sub-folders). The folder can be changed in the page, on the command line
-  (`--data-dir`) or with `FINDBIB_DATA_DIR`.
-- **Shared bibliographies**: `findbib update` downloads bibliographies published
-  by a server (raw `.bib`, zipped, gzipped, or a prebuilt index) and only
-  downloads the files that changed (SHA-256 check). See
-  [docs/manifest.md](https://github.com/ULiege-VIULab/findbib/blob/main/docs/manifest.md).
-
-### Clean BibTeX from a DOI (the doi2bib features)
-
-- corrects misformed Crossref fields given a DOI;
-- replaces keys by a nomenclature containing the first author's name, the year of
-  publication, the first word(s) of the title and the venue (`Barnich2011ViBe-ieee-tip`);
-- substitutes journal/proceedings names by a `@string` macro if available, and
-  can suggest a short abbreviation otherwise (if you have the ISSN LTWA, see below);
-- transforms Unicode characters (UTF-8) into 7-bit ASCII LaTeX;
-- protects capitalised words of the title (`{ViBe}`, `{Gaussian}`, `{3D}`) whenever possible;
-- guesses page numbers when the web page mentions them or when the PDF is publicly available;
-- works for many publishers (IEEE, Springer series such as LNCS, ACM, Elsevier,
-  MDPI, SPIE, IOP) and preprint servers (arXiv, bioRxiv, PsyArXiv, SSRN,
-  TechRxiv, Research Square, Zenodo…);
-- accepts arXiv links (`https://arxiv.org/abs/2505.19175`) and, new in findbib,
-  `arXiv:2505.19175`, `2505.19175` and `doi:10.xxxx/...`;
-- conferences without DOIs: NeurIPS, ICLR, ICML/PMLR and OpenReview links;
-- arXiv entries whose author list ends with "et al." are completed from arxiv.org.
-
-The output for a given DOI is meant to be **identical** to doi2bib's, except for
-a few corrections and for the abbreviations suggested from the ISSN LTWA, which
-you have to provide (see [Abbreviations](#abbreviations-from-the-doi2bib-readme)).
-This was
-checked on 13 test cases (journal, IEEE/ACM/Springer/SPIE conferences, MDPI,
-Elsevier, arXiv, Research Square, an unknown DOI) by running both programs on
-the same recorded answers (`tests/`); it still has to be checked against the
-live services.
+findbib succeeds [doi2bib](https://github.com/vandroogenbroeckmarc/doi2bib).
 
 ## Installation
 
@@ -70,226 +28,209 @@ Python 3.9 or later.
 
 ```bash
 pip install findbib
-# optional: headless Chrome, used as a last resort for Springer's bot wall,
-# MDPI/ACM page counts and the NeurIPS virtual site (needs Google Chrome)
-pip install "findbib[browser]"
+pip install "findbib[browser]"   # optional: headless Chrome, a last resort for a few publisher pages
 ```
 
-[pipx](https://pipx.pypa.io/) (`pipx install findbib`) keeps findbib and its
-dependencies apart from your other Python packages. To install the development
-version from a clone of the repository:
+[pipx](https://pipx.pypa.io/) (`pipx install findbib`) keeps findbib apart from your
+other Python packages.
+
+## Mode A: the command line
 
 ```bash
-git clone https://github.com/ULiege-VIULab/findbib.git
-cd findbib
-pip install .
-```
-
-## Usage
-
-```bash
-findbib                                   # opens the search page in your browser
-findbib 10.1109/TIP.2010.2101613          # print one entry: local if you have it, otherwise online
-findbib vibe background                   # print the best local match (other matches: noted on stderr)
-findbib search droogenbroeck vibe 2011    # list matching entries
-findbib get Barnich2011ViBe --mode short  # print one entry
-findbib get index                         # 'get' is only needed if the text is a command name
-findbib doi 10.1109/TIP.2010.2101613      # always online, like doi2bib
-findbib doi -vv https://doi.org/10.1145/3552437.3558545
-findbib update                            # download the shared bibliographies
+findbib 10.1109/TIP.2010.2101613          # an entry: from your files if there, otherwise online
+findbib https://arxiv.org/abs/2505.19175  # a DOI, an arXiv id, a doi.org, arXiv, conference or GitHub link
+findbib doi 10.1109/TIP.2010.2101613      # always online
+findbib vibe background                   # words: the best match in your files (others on stderr)
+findbib search droogenbroeck vibe 2011    # list the matching entries
+findbib get Barnich2011ViBe --mode short  # one entry, with short names
+findbib lib add cv icassp                 # add a package and a venue of the findbib library
+findbib lib update                        # download what changed in the library
 findbib info                              # folders, number of entries, parse problems
 ```
 
-| doi2bib | findbib |
-|---|---|
-| `doi2bib 10.1109/TIP.2010.2101613` | `findbib doi 10.1109/TIP.2010.2101613` |
-| `doi2bib -v …`, `-vv …` | `findbib doi -vv …`, `-vvv …` (`-v` only shows the decisions) |
-| warnings mixed with the entry on stdout | entry on stdout, warnings on stderr, so `findbib doi X >> refs.bib` only appends the entry |
+The entry goes to stdout and the warnings to stderr, so `findbib doi X >> refs.bib`
+only appends the entry. `findbib get` is needed only when the text is a command name
+(`findbib get index`).
 
-The command is called `findbib doi` rather than `doi2bib` because the name
-`doi2bib` is already taken on PyPI by another package.
+## Mode B: the web page
 
-## Your data folder
+`findbib` alone starts a small server on 127.0.0.1 and opens your browser on the
+same page as https://findbib.uliege.be:
 
-| | default location ([platformdirs](https://platformdirs.readthedocs.io/)) |
+- type a few words (author, title, year, acronym, key, DOI, arXiv id…) in a single
+  field: suggestions appear as you type, from the findbib library and your own files;
+- choose one with the arrow keys and press Enter to see its BibTeX entry;
+- if nothing is found, Enter fetches the entry online and saves it, so that you find
+  it locally next time.
+
+The search:
+
+- **One field for everything**: words of the title, names (accents optional:
+  `deliege` finds `Deli{\`e}ge`), year, venue acronym (`tip`, `cvpr`), key, DOI.
+  Every word must match. Year, author, title and venue count more; the
+  `keywords` field (the library puts the name of a model there: `SAM` for
+  "Segment Anything") is searched last.
+- **Three views of an entry**: as in the file (`booktitle = c-ieee-cvpr`), with
+  full names (`strings.bib`) or with short names (`strings-short.bib`).
+- **Your data folder**: every `.bib` file of one folder and its sub-folders.
+
+| | default data folder |
 |---|---|
 | macOS | `~/Library/Application Support/findbib` |
 | Linux | `~/.local/share/findbib` |
 | Windows | `%LOCALAPPDATA%\findbib` |
 
-Put your `.bib` files there, or point findbib at the folder where they already
-are (`findbib --data-dir ~/Documents/biblio --set-default`, or *Library and
-settings* at the bottom of the page). Rules:
+Change it in the page (*Library and settings*), with `--data-dir … --set-default`
+or with `FINDBIB_DATA_DIR`. Entries fetched online are appended to
+`findbib-fetched.bib` (this can be turned off in the page). A file with a syntax
+error is read entry by entry; `findbib info` lists the broken entries. The index
+is a cache in the user cache folder.
 
-- every `*.bib` file is searched; hidden files and folders are ignored;
-- `abbreviation.bib` defines the full names of the `@string` macros, and
-  `abbreviation-short.bib` the short ones. findbib ships the current copies
-  from doi2bib, so the folder works without them; copies in your folder win;
-- entries fetched online are appended to `findbib-fetched.bib` (you can edit
-  it, or turn this off in the page);
-- a file with a syntax error is read entry by entry: the broken entries are
-  skipped and listed by `findbib info`;
-- the index (a cache) lives in the user cache folder and can always be deleted.
+## A clean, normalized entry
 
-## Network and privacy
+From a DOI, `doi:…`, a doi.org link, an arXiv id or link (`2505.19175`,
+`arXiv:2505.19175`), or the page of a paper at NeurIPS, ICLR, ICML/PMLR, JMLR,
+OpenReview, BMVC or the CVF open-access site, findbib
 
-findbib contacts the network only when you look up a DOI, an arXiv id or a
-supported URL that is not in your files (in the page or in the console), or
-when you run `findbib doi` or `findbib update`.
-
-- doi.org (DOI content negotiation, as doi2bib),
-  [Crossref](https://api.crossref.org/), Unpaywall, arxiv.org, OpenReview,
-  DBLP and Nominatim (OpenStreetMap) receive a `User-Agent` that names findbib,
-  its version and its web page, as asked by Crossref's
-  [API etiquette](https://crossref.org/documentation/retrieve-metadata/rest-api/access-and-authentication/).
-  No e-mail address is sent unless you set one: `export FINDBIB_EMAIL=you@example.org`
-  (the former `DOI2BIB_EMAIL` still works). Crossref then puts you in its
-  "polite" pool, and Unpaywall gets your address instead of a placeholder.
-- Publisher pages (Springer, IEEE Xplore, SPIE, NeurIPS proceedings) are
-  fetched with a browser-like `User-Agent`, as in doi2bib, because some of
-  them block other clients.
-- The local page is served on 127.0.0.1 only and every request must carry a
-  random token that only the page knows, so other web sites cannot use it.
-
-## Abbreviations (from the doi2bib README)
-
-findbib, like doi2bib, was initially tuned for electrical engineering and
-computer science, but works for many other domains. To keep references
-consistent, journal and conference names are replaced by the `@string`
-macros of [abbreviation.bib](https://github.com/ULiege-VIULab/findbib/blob/main/src/findbib/data/abbreviation.bib), with its
-companion [abbreviation-short.bib](https://github.com/ULiege-VIULab/findbib/blob/main/src/findbib/data/abbreviation-short.bib)
-for short names. To switch from long to short names in a LaTeX document, only
-replace `abbreviation` by `abbreviation-short` (the abbreviation file must come
-first):
-
-    \bibliography{bib/abbreviation,bib/myrefs}
-    \bibliography{bib/abbreviation-short,bib/myrefs}
-
-If no macro is found, findbib can suggest an abbreviation in the
-`shortjournalproceedings` field, following the ISSN List of Title Word
-Abbreviations (LTWA). It is up to you to keep it or to add it to your own copy
-of the abbreviation files. The search page can also show any entry with full
-or short names directly.
-
-The LTWA belongs to the ISSN International Centre: findbib neither ships nor
-downloads it. If you have a copy (the CSV published by ISSN, or doi2bib's
-`abbrev.txt.gz`), set `FINDBIB_LTWA=/path/to/file`. Without it, entries simply
-have no `shortjournalproceedings`; the `@string` macros do not depend on it.
-
-Migrating from doi2bib: `BIBLIOGRAPHYDIR` is no longer required. If it is set
-and `$BIBLIOGRAPHYDIR/bib/abbreviation.bib` exists, it is still used for DOI
-lookups from the command line; otherwise the `abbreviation.bib` of your data
-folder, then the copy shipped with findbib. The raw doi.org answers that
-doi2bib saved in `$BIBLIOGRAPHYDIR/log` now go to the user log folder
-(`.../findbib/doi-raw`), named after the percent-encoded DOI (`<DOI>.bib`).
-Next to it, `<DOI>.json` records every answer received during the lookup (URL,
-status code, headers, body); a URL without a DOI is recorded under a timestamp.
-`findbib.doi.replay("<file>.json")` rebuilds the entry offline from a record.
-
-## Some excellent reasons to prefer findbib (doi2bib) to what Google Scholar provides
-
-(1) While Google Scholar gives an acceptable BibTeX entry, it usually needs
-editing. For journal entries the month is missing; for conference entries the
-month, address and publisher are missing; titles lose their capitals
-(“Gaussian” should be `{Gaussian}`); long author lists are truncated with
-“and others”; arXiv papers become `journal={arXiv preprint arXiv:1806.06519}`.
-Compare with findbib:
+- corrects the fields that Crossref often gets wrong;
+- makes the key from the first author, the year, the first word(s) of the title and
+  the venue (`Barnich2011ViBe-tip`); keys are made of letters and digits only;
+- replaces the names of journals, conferences, publishers and cities by the `@string`
+  macros of `strings.bib`, so that a venue has one name whatever the source;
+- converts Unicode to 7-bit LaTeX and protects capitalised words of the title
+  (`{ViBe}`, `{Gaussian}`, `{3D}`) and proper names, countries and cities as whole words;
+- gives conference papers the month and city of their edition, and journal articles
+  the year and month of their issue;
+- puts a paper number (Elsevier `110765`, MDPI, IET `e70022`) in `eid`, not in `pages`;
+- reads the publisher pages of IEEE, Springer (LNCS…), ACM, SPIE and IOP when Crossref
+  lacks something. Elsevier and MDPI entries come from Crossref alone: without pages
+  in Crossref, they have no `pages` field;
+- handles preprint servers (arXiv, bioRxiv, PsyArXiv, SSRN, TechRxiv, Research
+  Square, Zenodo…) and completes arXiv author lists that end with "et al.".
 
 ```bibtex
-@article{Deliege2018HitNet-arxiv,
-	title = {{HitNet}: a neural network with capsules embedded in a {Hit-or-Miss} layer, extended with hybrid data augmentation and ghost capsules},
-	author = {Deli{\`e}ge, Adrien and Cioppa, Anthony and Van Droogenbroeck, Marc},
-	journal = arxiv,
-	volume = {abs/1806.06519},
-	year = {2018},
-	publisher = {arXiv},
-	eprint = {1806.06519},
+@inproceedings{Cioppa2020AContextaware-cvpr,
+	title = {A Context-Aware Loss Function for Action Spotting in Soccer Videos},
+	author = {Cioppa, Anthony and Deliege, Adrien and Giancola, Silvio and Ghanem, Bernard and Van Droogenbroeck, Marc and Gade, Rikke and Moeslund, Thomas B.},
+	booktitle = c-ieee-cvpr,
+	pages = {13123-13133},
+	month = Jun,
+	year = {2020},
+	publisher = p-ieee-short,
+	address = city-seattle,
 	keywords = {},
-	eprinttype = {arXiv},
-	doi = {10.48550/arXiv.1806.06519},
-	url = {https://doi.org/10.48550/arXiv.1806.06519}
+	fb-version = {1.0.0},
+	doi = {10.1109/cvpr42600.2020.01314}
 }
 ```
 
-Useful `doi` and `url` fields are not provided by Scholar either.
+Google Scholar's entry for the same paper has no month, address or publisher, loses
+the capitals of the title, cuts long author lists with "and others", has no DOI and
+uses no macros.
 
-(2) Macro strings are not handled by "commercial" BibTeX generators. Macros
-keep references consistent and let you replace long names ("IEEE/CVF
-Conference on Computer Vision and Pattern Recognition (CVPR)") by short ones
-("IEEE/CVF Conf. Comput. Vis. Pattern Recognit. (CVPR)") in one place.
+**arXiv and the published version.** For an arXiv paper, findbib looks for its
+published version in your local files and your copy of the library (the DOI that
+arXiv records, or the same title and authors) and gives that entry instead. The
+console says why: `arXiv:2103.14030 was published as Liu2021Swin-iccv`, or
+`Liu2021Swin-arxiv (refs.bib) is outdated: published as Liu2021Swin-iccv`.
 
-## Sharing a bibliography
+**GitHub repositories.** A repository link gives an entry to cite the code
+itself (`@misc{VanDroogenbroeck2021Vibe-github, …, howpublished = rep-github}`):
+its name as title, its contributors as authors (first the main one, then
+alphabetically; with more than 10, the first one and "others"), the date of
+creation (stable key), and the version tag or the date of access in `note`. A link
+to a tag, a release or a commit gives that version. GitHub allows 60 requests an
+hour without an account; a lookup needs about 4.
 
-A group can publish its bibliography as static files plus a `manifest.json`
-listing each file with its size and SHA-256. `findbib update` installs them
-in `<data folder>/<id>/`, downloads only what changed and never touches your
-own files. The format is in
-[docs/manifest.md](https://github.com/ULiege-VIULab/findbib/blob/main/docs/manifest.md); the default
-source will be `https://find.uliege.be/bib/manifest.json` (not online yet).
-Only publish files that may be redistributed.
+## Names of journals and conferences
 
-## For developers
+The same conference appears as "CVPR", "Proc. IEEE/CVF Conf. Comput. Vis. Pattern
+Recognit.", "2020 IEEE/CVF Conference on Computer Vision and Pattern Recognition
+(CVPR)"… depending on the source and the year. findbib writes it once,
+`booktitle = c-ieee-cvpr`, a `@string` macro of
+[strings.bib](https://github.com/ULiege-VIULab/findbib/blob/main/src/findbib/data/strings.bib),
+whose short form is in
+[strings-short.bib](https://github.com/ULiege-VIULab/findbib/blob/main/src/findbib/data/strings-short.bib).
+The same holds for journals, publishers, preprint servers and cities. To switch a
+LaTeX document to short names, replace one file:
 
-```
-src/findbib/
-  cli.py          command line            server.py   local web server
-  search.py       in-memory search        static/     the page
-  index.py        SQLite index (cache)    update.py   manifest downloads
-  lookup.py       Enter: local, then online
-  bibparse.py     lossless BibTeX parser  latex.py    LaTeX -> Unicode
-  data/           abbreviation.bib, abbreviation-short.bib
-  doi/            the former doi2bib, one module per concern:
-    pipeline.py     doi.org content negotiation and the 13 steps of get_entry
-    resolve.py      DOI / arXiv / conference URL dispatch
-    publishers/     springer, ieee, acm, mdpi, spie, iop, elsevier, cvpr
-    conferences/    neurips, openreview, iclr, pmlr (+ metadata tables)
-    preprints.py authors.py keys.py matching.py formatting.py ltwa.py
-    crossref.py geo.py pdf.py browser.py net.py settings.py log.py
-    record.py       records the answers of a lookup and replays them offline
-```
+    \bibliography{bib/strings,bib/myrefs}
+    \bibliography{bib/strings-short,bib/myrefs}
+
+A name is `<type>-<owner>-<acronym>` (`j-ieee-tip`, `c-ieee-cvpr`, `c-nips`), and is
+used only in the field of its type:
+
+| Type | Field | Type | Field |
+|---|---|---|---|
+| `j` journal | `journal` | `p` publisher | `publisher` |
+| `c` conference | `booktitle` | `e` preprint server | `journal`, `publisher`, `eprinttype` |
+| `w` workshop | `booktitle` | `city` | `address`, `location` |
+| `b` book | `booktitle` | `s` series | `series` |
+| `rep` code repository | `howpublished` | | |
+
+findbib ships these files; copies in your data folder win. Entries with the former
+names (`ieee-tip`, `lncs`…) still work with [legacy.bib](https://github.com/ULiege-VIULab/findbib/blob/main/src/findbib/data/legacy.bib)
+before `strings.bib`. Without a macro, the name is kept in full.
+
+## The findbib library
+
+The library (https://findbib.uliege.be/lib/) holds the papers of major conferences and
+journals, built from dblp and the publishers, with keys that never change: one `.bib`
+file per edition (`proceedings/cvpr/cvpr2025/cvpr2025.bib`) and a `MANIFEST.json`.
+It is released once a month (`2026-12`).
+
+Venues are grouped in *packages*, the subcategories of
+[Google Scholar Metrics](https://scholar.google.com/citations?view_op=top_venues&vq=eng):
+`cv`, `ai`, `cl` (computational linguistics), `sp` (signal processing), `mm`
+(multimedia), `dm` (data mining), `rs` (remote sensing), `general`. Four collections of arXiv papers
+complete them: `models` (foundation models), `datasets`, `benchmarks` and `challenges`.
 
 ```bash
-pip install -e ".[test]"
-pytest
+findbib lib list            # packages and venues: entries, size, what you have
+findbib lib add cv          # a package; or a venue alone: findbib lib add icassp
+findbib lib status          # what an update would change (downloads nothing)
+findbib lib update          # nothing chosen yet: installs the default, CVPR
+findbib lib remove cvpr
 ```
 
-The tests run offline: network answers are recorded in `tests/conftest.py`.
+findbib stores your choice, not a list of files: each update downloads the new and
+changed editions (SHA-256) and deletes the withdrawn ones. The files go to
+`<data folder>/findbib-lib/`; do not put your own files there. In the search, your
+own entries come first; a library entry with the same key or DOI is hidden. With each
+venue comes its search database (`<venue>.sqlite`), which lets the page search the
+whole library (more than 300,000 entries) in milliseconds.
 
-Changes in the DOI code besides the split into modules: no global state (the
-verbosity and paths are in `findbib.doi.settings`); errors raise exceptions
-instead of calling `exit()`; warnings are collected so that the page can show
-them; the LTWA and `abbreviation.bib` are loaded once instead of at every
-call; Selenium and the PDF reader are optional or replaced
-(`pypdf`, the maintained successor of [PyPDF2](https://pypi.org/project/PyPDF2/);
-Selenium ≥ 4.6 finds chromedriver by itself with
-[Selenium Manager](https://selenium.dev/documentation/selenium_manager), so
-`webdriver-manager` is gone; ACM pages are rendered with Selenium instead of
-the unmaintained `requests-html`); three crashes are fixed (an error message
-with a wrong number of arguments, CVPR years missing from the city table, a
-missing `shortjournalproceedings` field).
+## Network and privacy
 
-## Current version and future plans
+findbib goes online only to look up something that is not in your files, and for
+`findbib doi`, `findbib update` and `findbib lib` (except `remove`).
 
-0.1.0 (November 2026): first version of the package. Planned: the
-shared bibliography server, live tests against doi.org, and a way to search
-Crossref by title when no DOI is known.
+- doi.org, Crossref, arxiv.org, OpenReview, DBLP, GitHub, Nominatim (OpenStreetMap)
+  and findbib.uliege.be receive a `User-Agent` that names findbib, its version and its
+  web page. Only a DOI or a doi.org link is ever sent to doi.org.
+- No e-mail address is sent unless you set `FINDBIB_EMAIL=you@example.org`; it then
+  goes only to the Crossref API (its "polite" pool) and to Nominatim.
+- Publisher pages are fetched with a browser-like `User-Agent`, since some block
+  other clients.
+- The local page listens on 127.0.0.1 only, and every request carries a random token
+  known only to the page.
+
+## More
+
+- [Changes from version to version](https://github.com/ULiege-VIULab/findbib/blob/main/CHANGELOG.md)
+- [Shared bibliographies: publish your group's bibliography](https://github.com/ULiege-VIULab/findbib/blob/main/docs/manifest.md)
+- [For developers: the source code and the tests](https://github.com/ULiege-VIULab/findbib/blob/main/docs/developers.md)
 
 ## Use at your own risk
 
-We did our best to limit manual corrections but, believe us, Crossref fields
-given a DOI are quite often wrongly encoded (even by well-known publishers).
-There will therefore be mistakes in some BibTeX entries, although in daily
-practice more than 9 out of 10 references are right. Read the "VERIFY"
-messages that findbib shows under an entry. Suggestions for improvement are
-welcome!
+Crossref fields are often wrongly encoded, even by well-known publishers, so some
+entries will be wrong, although more than 9 out of 10 are right in daily practice.
+Read the "VERIFY" messages shown under an entry. Suggestions are welcome!
 
-## Credits and disclaimer
+## Credits
 
-- **Marc Van Droogenbroeck** (University of Liège): doi2bib and findbib.
-- **Renaud Vandeghen**: helped design and write doi2bib.
+**Marc Van Droogenbroeck** (University of Liège) wrote doi2bib and findbib;
+**Anthoy Cioppa** and **Adrien Deliège** helped design;
+**Renaud Vandeghen** helped design and write doi2bib. 
 
-Some initial doi2bib code (largely modified since) came from a GitHub site
-that we cannot trace back. If you wrote it, please tell us and we will credit
-you. We are also grateful to all the developers who make their code available.
-
-Licence: [GNU Affero General Public License v3.0](https://github.com/ULiege-VIULab/findbib/blob/main/LICENSE), like doi2bib.
+Licence: [GNU Affero General Public License v3.0](https://github.com/ULiege-VIULab/findbib/blob/main/LICENSE).

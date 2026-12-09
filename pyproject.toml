@@ -1,0 +1,70 @@
+[build-system]
+requires = ["setuptools>=77"]   # PEP 639: SPDX `license` string + `license-files`
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "findbib"
+dynamic = ["version"]
+description = "Find a BibTeX entry in your own .bib files, or fetch a clean one from its DOI (successor of doi2bib)"
+readme = "README.md"
+license = "AGPL-3.0-or-later"
+license-files = ["LICENSE"]
+requires-python = ">=3.9"
+authors = [
+  { name = "Marc Van Droogenbroeck" },
+  { name = "Renaud Vandeghen" },
+]
+keywords = ["bibtex", "doi", "bibliography", "latex", "crossref", "arxiv"]
+classifiers = [
+  "Development Status :: 5 - Production/Stable",
+  "Environment :: Console",
+  "Environment :: Web Environment",
+  "Intended Audience :: Education",
+  "Intended Audience :: Science/Research",
+  "Natural Language :: English",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.9",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Scientific/Engineering",
+  "Topic :: Text Processing :: Markup :: LaTeX",
+]
+dependencies = [
+  "bibtexparser>=1.4,<2",   # doi2bib uses the 1.x API (bparser, bwriter, customization)
+  "Levenshtein>=0.20",
+  "requests>=2.28",
+  "beautifulsoup4>=4.11",
+  "platformdirs>=3",
+]
+
+[project.optional-dependencies]
+# Headless Chrome, used only as a last resort (Springer bot wall, ACM page
+# ranges, NeurIPS virtual site). Needs Google Chrome installed.
+browser = ["selenium>=4.10"]
+test = ["pytest>=8.0"]
+
+[project.urls]
+Homepage = "https://github.com/ULiege-VIULab/findbib"
+Source = "https://github.com/ULiege-VIULab/findbib"
+Issues = "https://github.com/ULiege-VIULab/findbib/issues"
+Changelog = "https://github.com/ULiege-VIULab/findbib/releases"
+"doi2bib (predecessor)" = "https://github.com/vandroogenbroeckmarc/doi2bib"
+
+[project.scripts]
+findbib = "findbib.cli:main"
+
+[tool.setuptools.dynamic]
+version = { attr = "findbib.__version__" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+findbib = ["data/*", "static/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

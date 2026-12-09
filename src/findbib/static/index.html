@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="findbib-token" content="__FINDBIB_TOKEN__">
+<title>findbib</title>
+<style>
+  :root { --fg:#1d1d1f; --bg:#ffffff; --muted:#6e6e73; --line:#d2d2d7; --accent:#0b5cad; --err:#b3261e; --code:#f5f5f7; --hi:#e8f0fb; }
+  @media (prefers-color-scheme: dark) {
+    :root { --fg:#f5f5f7; --bg:#161617; --muted:#a1a1a6; --line:#3a3a3c; --accent:#5aa9ff; --err:#ff8a80; --code:#1f1f21; --hi:#1d2b3d; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg);
+         font:16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  main { max-width:860px; margin:0 auto; padding:48px 16px; }
+  .search { position:relative; }
+  input[type=text] { width:100%; padding:10px 12px; font:inherit; color:inherit; background:var(--bg);
+          border:1px solid var(--line); border-radius:8px; }
+  input[type=text]:focus { outline:2px solid var(--accent); outline-offset:1px; }
+  #sugg { list-style:none; margin:4px 0 0; padding:4px 0; border:1px solid var(--line); border-radius:8px;
+          background:var(--bg); }
+  #sugg li { padding:6px 12px; cursor:pointer; line-height:1.35; }
+  #sugg li[aria-selected=true] { background:var(--hi); }
+  #sugg .k { font:13px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color:var(--accent); }
+  #sugg .t { display:block; }
+  #sugg .m { display:block; font-size:13px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .modes { margin:12px 0 0; display:flex; gap:16px; flex-wrap:wrap; font-size:14px; color:var(--muted); }
+  .modes label { cursor:pointer; }
+  #status { min-height:1.5em; margin:16px 0 8px; color:var(--muted); }
+  #status.error { color:var(--err); white-space:pre-wrap; }
+  pre { margin:0; padding:16px; background:var(--code); border:1px solid var(--line); border-radius:8px;
+        overflow-x:auto; font:13px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; tab-size:4; }
+  #actions { margin-top:12px; display:flex; gap:8px; flex-wrap:wrap; }
+  button { padding:10px 16px; font:inherit; border-radius:8px; border:1px solid var(--accent); cursor:pointer;
+           background:var(--accent); color:#fff; }
+  button.secondary { background:transparent; color:var(--accent); }
+  .note { margin-top:32px; padding:12px 16px; border:1px solid var(--line); border-radius:8px; color:var(--muted); font-size:14px; }
+  .note p { margin:0 0 8px; } .note p:last-child { margin:0; }
+  .note a { color:var(--accent); }
+  .note code, kbd { font:13px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  .badge { display:inline-block; margin:0 0 8px; padding:2px 8px; border-radius:999px; font-size:12px;
+           border:1px solid var(--line); color:var(--muted); }
+  #warnings { margin:12px 0 0; padding:0 0 0 20px; color:var(--err); font-size:14px; white-space:pre-wrap; }
+  header { display:flex; align-items:baseline; justify-content:space-between; gap:16px; margin-bottom:16px; }
+  header h1 { margin:0; font-size:20px; } header .v { color:var(--muted); font-size:13px; }
+  details.settings { margin-top:24px; border:1px solid var(--line); border-radius:8px; padding:8px 16px; font-size:14px; }
+  details.settings summary { cursor:pointer; color:var(--muted); }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin:10px 0; }
+  .row input[type=text] { flex:1 1 320px; font-size:14px; }
+  #stats { color:var(--muted); white-space:pre-wrap; font:12px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<main>
+  <header><h1>findbib</h1><span class="v" id="libinfo">version __FINDBIB_VERSION__</span></header>
+  <div class="search">
+    <input id="q" type="text" maxlength="500" spellcheck="false" autocomplete="off" autofocus
+           placeholder="Author, title words, year, acronym, key, DOI or arXiv id… e.g. droogenbroeck vibe 2011"
+           aria-label="Search" role="combobox" aria-autocomplete="list" aria-controls="sugg" aria-expanded="false">
+    <ul id="sugg" role="listbox" hidden></ul>
+  </div>
+  <div class="modes" role="radiogroup" aria-label="Journal and conference names">
+    <label><input type="radio" name="mode" value="raw" checked> as in the file (<code>@string</code> macros)</label>
+    <label><input type="radio" name="mode" value="long"> full names</label>
+    <label><input type="radio" name="mode" value="short"> abbreviated names</label>
+    <label id="scopebox" hidden>search in <select id="scope" aria-label="Search in">
+      <option value="all">my files and the library</option>
+      <option value="mine">my files</option>
+      <option value="library">the library</option></select></label>
+  </div>
+  <div id="status" role="status" aria-live="polite"></div>
+  <div id="result" hidden>
+    <span class="badge" id="origin"></span>
+    <pre id="bib"></pre>
+    <ul id="warnings" hidden></ul>
+    <div id="actions">
+      <button id="dl" type="button">Download <span id="fname">key.bib</span></button>
+      <button id="copy" type="button" class="secondary">Copy</button>
+    </div>
+  </div>
+  <section class="note" aria-label="Help">
+    <p>Type a few words: an author, part of a title, a year, a conference or journal acronym, or a key.
+       Use <kbd>↑</kbd> <kbd>↓</kbd> to choose a suggestion and <kbd>Enter</kbd> to show its BibTeX entry.</p>
+    <p>Nothing in your files? Type or paste a DOI, a doi.org or arXiv link, or a NeurIPS, ICLR, PMLR or OpenReview
+       link, and press <kbd>Enter</kbd>: the entry is fetched online and saved in <code>findbib-fetched.bib</code>.</p>
+    <p>With <em>as in the file</em>, journal and proceedings names are <code>@string</code> macros (for example <code>booktitle = c-ieee-cvpr</code>).
+       They are defined in
+       <a href="https://github.com/ULiege-VIULab/findbib/blob/main/src/findbib/data/strings.bib" target="_blank" rel="noopener">strings.bib</a> (full names) or
+       <a href="https://github.com/ULiege-VIULab/findbib/blob/main/src/findbib/data/strings-short.bib" target="_blank" rel="noopener">strings-short.bib</a> (short names).
+       Load this file <strong>before</strong> any other BibTeX file: <code>\bibliography{strings,myrefs}</code>.</p>
+  </section>
+  <details class="settings" id="settings">
+    <summary>Library and settings</summary>
+    <div class="row">
+      <label for="datadir">Data folder (your .bib files)</label>
+      <input id="datadir" type="text" spellcheck="false" autocomplete="off">
+      <button id="savedir" type="button" class="secondary">Use this folder</button>
+    </div>
+    <div class="row">
+      <label><input type="checkbox" id="savefetched"> Save entries fetched online in <code>findbib-fetched.bib</code></label>
+    </div>
+    <div class="row">
+      <button id="update" type="button" class="secondary">Update shared bibliographies</button>
+      <button id="reindex" type="button" class="secondary">Re-read all .bib files</button>
+    </div>
+    <div id="stats"></div>
+  </details>
+</main>
+<script>
+(function () {
+  'use strict';
+  var q = document.getElementById('q'), list = document.getElementById('sugg');
+  var status = document.getElementById('status'), result = document.getElementById('result');
+  var bib = document.getElementById('bib'), fname = document.getElementById('fname');
+  var origin = document.getElementById('origin'), warnings = document.getElementById('warnings');
+  var token = document.querySelector('meta[name=findbib-token]').content;
+  var IDENT = /^\s*(doi:|https?:\/\/|10\.\d{3,}\/|arxiv:|\d{4}\.\d{4,5}(v\d+)?\s*$)/i;
+  var moved = false;
+  var items = [], itemsFor = '', sel = -1, seq = 0, timer = null, shownKey = null;
+
+  function setStatus(msg, isErr) { status.textContent = msg || ''; status.className = isErr ? 'error' : ''; }
+  function mode() {
+    var m = 'raw';
+    document.querySelectorAll('input[name=mode]').forEach(function (r) { if (r.checked) m = r.value; });
+    return m;
+  }
+  function setMode(m) { document.querySelectorAll('input[name=mode]').forEach(function (r) { r.checked = (r.value === m); }); }
+
+  function getJSON(url, body) {
+    var opt = { headers: { 'Accept': 'application/json', 'X-Findbib-Token': token } };
+    if (body !== undefined) { opt.method = 'POST'; opt.body = JSON.stringify(body); opt.headers['Content-Type'] = 'application/json'; }
+    return fetch(url, opt).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (j) {
+        if (!r.ok) throw new Error(j.error || ('HTTP ' + r.status));
+        return j;
+      });
+    });
+  }
+  function shortAuthors(a) {
+    if (!a) return '';
+    var names = a.split(/\s+and\s+/).map(function (n) { return n.indexOf(',') >= 0 ? n.split(',')[0] : n.split(' ').pop(); });
+    return names.length > 3 ? names.slice(0, 3).join(', ') + ' et al.' : names.join(', ');
+  }
+  function hide() { list.hidden = true; q.setAttribute('aria-expanded', 'false'); }
+  function draw() {
+    list.innerHTML = '';
+    items.forEach(function (it, i) {
+      var li = document.createElement('li');
+      li.id = 'opt' + i; li.setAttribute('role', 'option'); li.setAttribute('aria-selected', i === sel ? 'true' : 'false');
+      var k = document.createElement('span'); k.className = 'k'; k.textContent = it.key;
+      var t = document.createElement('span'); t.className = 't'; t.textContent = it.title + (it.year ? ' (' + it.year + ')' : '');
+      var m = document.createElement('span'); m.className = 'm';
+      m.textContent = [shortAuthors(it.author), it.venue,
+                       it.origin === 'library' ? 'library' : (it.also ? 'mine, also in the library' : '')]
+                      .filter(Boolean).join(' · ');
+      li.appendChild(k); li.appendChild(t); li.appendChild(m);
+      li.addEventListener('mousedown', function (ev) { ev.preventDefault(); show(it.key); });
+      list.appendChild(li);
+    });
+    list.hidden = items.length === 0;
+    q.setAttribute('aria-expanded', items.length ? 'true' : 'false');
+    if (sel >= 0) q.setAttribute('aria-activedescendant', 'opt' + sel); else q.removeAttribute('aria-activedescendant');
+  }
+  function suggest() {
+    var text = q.value.trim(), my = ++seq;
+    if (text.length < 2) { items = []; itemsFor = ''; sel = -1; draw(); setStatus(''); return; }
+    getJSON('api/suggest?q=' + encodeURIComponent(text) + '&scope=' + scope.value).then(function (r) {
+      if (my !== seq) return;            // an older answer arriving late
+      items = r; itemsFor = text; moved = false; sel = r.length ? 0 : -1; draw();
+      setStatus(r.length ? '' : 'Not in your files. Press Enter to look it up online (DOI, arXiv id or URL).');
+    }).catch(function (e) { if (my === seq) setStatus(e.message, true); });
+  }
+  function display(r, label, notes) {
+    shownKey = r.key; bib.textContent = r.bibtex; fname.textContent = r.key + '.bib'; result.hidden = false;
+    origin.textContent = label; origin.hidden = !label;
+    warnings.innerHTML = '';
+    (notes || []).forEach(function (w) { var li = document.createElement('li'); li.textContent = w; warnings.appendChild(li); });
+    warnings.hidden = !(notes && notes.length);
+  }
+  function show(key) {
+    hide();
+    setStatus('');
+    getJSON('api/entry?key=' + encodeURIComponent(key) + '&mode=' + mode()).then(function (r) {
+      display(r, r.file ? 'from ' + r.file : '');
+    }).catch(function (e) { result.hidden = true; setStatus(e.message, true); });
+  }
+  function lookupText(text) {           // Enter with no suggestion: local first, then online
+    hide();
+    result.hidden = true;               // never leave a previous entry on screen
+    var my = ++seq;
+    setStatus('Looking up ' + text + ' …');
+    getJSON('api/lookup', { q: text, mode: mode() }).then(function (r) {
+      if (my !== seq) return;
+      setStatus('');
+      display(r, r.source === 'online' ? (r.file ? 'fetched online, saved in ' + r.file : 'fetched online')
+                                       : (r.file ? 'from ' + r.file : ''), r.warnings);
+      if (r.source === 'online') loadStatus();
+    }).catch(function (e) { if (my === seq) { result.hidden = true; setStatus(e.message, true); } });
+  }
+
+  q.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(suggest, 120); });
+  q.addEventListener('keydown', function (ev) {
+    if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
+      if (!items.length) return;
+      ev.preventDefault();
+      moved = true;
+      if (list.hidden) { list.hidden = false; } else {
+        sel = (sel + (ev.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length;
+      }
+      draw();
+    } else if (ev.key === 'Enter') {
+      ev.preventDefault();
+      clearTimeout(timer);
+      // use a suggestion only if it was computed for the text now in the field
+      // A DOI / arXiv id / URL goes to the exact lookup (local, then online),
+      // unless the user explicitly chose a suggestion with the arrow keys.
+      var isIdent = IDENT.test(q.value);
+      if (items.length && sel >= 0 && !list.hidden && itemsFor === q.value.trim() && (!isIdent || moved)) show(items[sel].key);
+      else if (q.value.trim()) lookupText(q.value.trim());
+    } else if (ev.key === 'Escape') { hide(); }
+  });
+  q.addEventListener('focus', function () { if (items.length && itemsFor === q.value.trim()) draw(); });
+  q.addEventListener('blur', function () { setTimeout(hide, 150); });
+  document.querySelectorAll('input[name=mode]').forEach(function (r) {
+    r.addEventListener('change', function () {
+      getJSON('api/settings', { mode: mode() }).catch(function () {});
+      if (shownKey) show(shownKey);
+    });
+  });
+  var scope = document.getElementById('scope'), scopebox = document.getElementById('scopebox');
+  scope.addEventListener('change', function () { if (q.value.trim().length >= 2) suggest(); });
+  var datadir = document.getElementById('datadir'), savefetched = document.getElementById('savefetched');
+  var stats = document.getElementById('stats'), libinfo = document.getElementById('libinfo');
+  function showStatus(s) {
+    datadir.value = s.data_dir; savefetched.checked = !!s.save_fetched;
+    libinfo.textContent = s.entries + ' entries · version ' + s.version;
+    var lines = [(s.entries - (s.library_entries || 0)) + ' entries in ' + s.files.length + ' file(s), ' + s.macros + ' @string macros'];
+    if (s.library_files) lines.push(s.library_entries + ' entries of the findbib library in ' + s.library_files + ' file(s) (findbib lib list)');
+    scopebox.hidden = !s.library_files;
+    s.files.forEach(function (f) { lines.push('  ' + f); });
+    Object.keys(s.errors || {}).forEach(function (f) { lines.push('Parse problems in ' + f + ':\n  ' + s.errors[f].split('\n').join('\n  ')); });
+    if (s.n_duplicates) lines.push(s.n_duplicates + ' duplicate key(s), first one kept: ' + s.duplicates.slice(0, 10).join('; '));
+    lines.push('Index: ' + s.index);
+    stats.textContent = lines.join('\n');
+  }
+  function loadStatus() { return getJSON('api/status').then(function (s) { showStatus(s); return s; }).catch(function () {}); }
+  loadStatus().then(function (s) { if (s && s.mode) setMode(s.mode); });
+  function post(url, body, busy) {
+    setStatus(busy || 'Working…');
+    return getJSON(url, body || {}).then(function (r) { setStatus(''); return r; })
+      .catch(function (e) { setStatus(e.message, true); throw e; });
+  }
+  document.getElementById('savedir').addEventListener('click', function () {
+    post('api/settings', { data_dir: datadir.value }, 'Reading ' + datadir.value + ' …').then(showStatus);
+  });
+  savefetched.addEventListener('change', function () { post('api/settings', { save_fetched: savefetched.checked }).then(showStatus); });
+  document.getElementById('reindex').addEventListener('click', function () { post('api/reindex', {}, 'Re-reading all .bib files…').then(showStatus); });
+  document.getElementById('update').addEventListener('click', function () {
+    post('api/update', {}, 'Downloading…').then(function (r) {
+      showStatus(r.status);
+      setStatus(r.reports.map(function (x) {
+        return x.source + ': ' + x.downloaded.length + ' downloaded, ' + x.unchanged.length + ' unchanged' +
+               (x.errors.length ? ', errors: ' + x.errors.join('; ') : '');
+      }).join('\n'), r.reports.some(function (x) { return x.errors.length; }));
+    });
+  });
+  document.getElementById('dl').addEventListener('click', function () {
+    var blob = new Blob([bib.textContent + '\n'], { type: 'application/x-bibtex;charset=utf-8' });
+    var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = fname.textContent;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+  });
+  document.getElementById('copy').addEventListener('click', function () {
+    var b = this;
+    navigator.clipboard.writeText(bib.textContent).then(function () {
+      b.textContent = 'Copied'; setTimeout(function () { b.textContent = 'Copy'; }, 1500);
+    }).catch(function () { setStatus('Copy failed: select the text and press Cmd/Ctrl+C.', true); });
+  });
+})();
+</script>
+</body>
+</html>

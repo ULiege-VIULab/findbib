@@ -221,3 +221,9 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+.DS_Store
+Makefile
+.venv-check/
+
+# Private note on the configuration of the server (findbib.uliege.be)
+OFFLINE-SERVER.md
