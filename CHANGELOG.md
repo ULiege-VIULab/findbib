@@ -3,6 +3,12 @@
 X.Y.Z: a new Z only fixes bugs; a new Y changes the features and may change the
 entries (each entry records the version that built it in `fb-version`).
 
+- **1.1.1** (December 2026): bug fixes of 1.1.0.  Names in capitals: initials
+  ("Jain, A.K."), given names ("Tony CY"), short family names ("PVS", "LE Meur") and
+  organisations ({NVIDIA}) are no longer rewritten; only a family name all in capitals
+  (MAEJIMA), and a given name when the whole name is in capitals.  A catalogue number of
+  IEEE ("(Cat. No.PR00662)") or a volume of ACL ("(Volume 1: Long Papers)") at the end of
+  a venue is no longer taken for its acronym (the venue found its string again).
 - **1.1.0** (December 2026): 1654 more strings (IEEE, MDPI, Frontiers, Elsevier,
   Springer, Wiley, Taylor & Francis, SAGE, OUP, ACM, IOP, SPIE, IET and others; 3029
   in all), 38 more owners (IOP and IET among them: new names and keys for their

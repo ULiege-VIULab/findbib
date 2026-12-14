@@ -90,7 +90,15 @@ def _trailing_acronym(text: str) -> str:
     m = re.search(r"\(([^()]*)\)\s*$", text)
     if not m:
         return ''
-    return re.sub(r"[^A-Z0-9]", "", re.sub(r"\bWORKSHOPS?\b", "W", m[1].upper()))
+    inside = re.sub(r"\s+Workshops?$", "W", m[1].strip(), flags=re.I)
+    # one to three words, each with two capitals at least (ICCE-Taiwan, BioRob, IJ-ICT,
+    # EuroS\&P, ICSR+AI, ASIA CCS); not a catalogue number of IEEE ("Cat. No.PR00662"),
+    # nor "Volume 1: Long Papers" (ACL)
+    words = inside.split()
+    if not (1 <= len(words) <= 3 and all(re.fullmatch(r"[A-Za-z0-9&'/+\\-]+", w)
+                                         and sum(c.isupper() for c in w) >= 2 for w in words)):
+        return ''
+    return re.sub(r"[^A-Z0-9]", "", inside.upper())
 
 
 def same_acronym(value: str, abbr: Dict[str, str]) -> Dict[str, str]:

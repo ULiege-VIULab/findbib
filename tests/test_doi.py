@@ -370,7 +370,17 @@ def test_names_in_capitals():
     assert fix_capitals_in_names("SMITH, III, John") == "Smith, III, John"
     assert fix_capitals_in_names("Van Droogenbroeck, Marc and Li, X.") == \
         "Van Droogenbroeck, Marc and Li, X."              # unchanged
-    assert fix_capitals_in_names("LI, Xiaoyu") == "Li, Xiaoyu"
+    assert fix_capitals_in_names("SMITH, GIDEON F. and FIGUEIREDO, ESTRELA") == \
+        "Smith, Gideon F. and Figueiredo, Estrela"         # the whole name in capitals
+    assert fix_capitals_in_names("LYU, Jing") == "Lyu, Jing"
+    # left as they are (the rebuild of the library with findbib 1.1.0, 2026-12-14)
+    for name in ("Jain, A.K.", "Baltsavias, E.P", "Lee, Y.C", "Pang, Tony CY", "Xu, MY",
+                 "Foundation, ARC Prize", "Prashanth, USVSN Sai", "Moigne, Jacqueline LE",
+                 "Rab{\\^e}lo, Ricardo A.L.", "PVS, Avinesh", "GNVV, Satya Sai Srinath Namburi",
+                 "AK, Raghavan", "UY, Mark Christopher Siy", "K.R., Akshatha", "C.E., Woodcock",
+                 "LE Meur, Emmanuel", "UR Rehman, Arif", "WU, Eastman Z Y", "LI, Xiaoyu",
+                 "{NVIDIA}", "{NLLB Team}", "{AIX-COVNET Collaboration}", "D.S. Crosby"):
+        assert fix_capitals_in_names(name) == name, name
 
 
 def test_title_in_capitals():

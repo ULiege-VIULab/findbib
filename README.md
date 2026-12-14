@@ -1,6 +1,6 @@
 # findbib: clean, normalized BibTeX entries
 
-> **Version 1.1.0 (December 2026)**
+> **Version 1.1.1 (December 2026)**
 
 findbib has two purposes:
 
@@ -119,7 +119,7 @@ OpenReview, BMVC or the CVF open-access site, findbib
 	publisher = p-ieee-short,
 	address = city-seattle,
 	keywords = {},
-	fb-version = {1.1.0},
+	fb-version = {1.1.1},
 	doi = {10.1109/cvpr42600.2020.01314}
 }
 ```

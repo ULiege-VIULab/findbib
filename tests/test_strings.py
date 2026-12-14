@@ -232,6 +232,19 @@ def test_a_different_acronym_is_another_venue():
         entry = {"booktitle": title, "year": ""}
         abbreviate_booktitle(entry, table)
         assert entry["booktitle"] == (expected or title), title
+    # not an acronym: a catalogue number of IEEE, a volume of ACL (findbib 1.1.0 lost them)
+    entry = {"booktitle": "Proceedings IEEE Conference on Computer Vision and Pattern Recognition. "
+                          "CVPR 2000 (Cat. No.PR00662)", "year": "2000"}
+    abbreviate_booktitle(entry, table)
+    assert entry["booktitle"] == "c-ieee-cvpr-past"
+    from findbib.doi.matching import _trailing_acronym
+    assert _trailing_acronym("Annual Meeting of the ACL (Volume 1: Long Papers)") == ""
+    assert _trailing_acronym("Conference on Communications (ICC Workshops)") == "ICCW"
+    assert _trailing_acronym("Consumer Electronics (ICCE-Taiwan)") == "ICCETAIWAN"
+    assert _trailing_acronym("Security and Privacy (EuroS\\&P)") == "EUROSP"
+    assert _trailing_acronym("Communications Security (ASIA CCS)") == "ASIACCS"
+    assert _trailing_acronym("Social Robotics (ICSR+AI)") == "ICSRAI"
+    assert _trailing_acronym("Annual Meeting (Long Papers)") == ""
     # the fictitious case: the same words, another acronym
     entry = {"booktitle": "Signal Processing (SPI)"}
     abbreviate_booktitle(entry, {"c-spa": "Signal Processing (SPA)"})

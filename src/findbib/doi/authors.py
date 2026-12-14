@@ -310,13 +310,16 @@ def _letters(word: str) -> str:
                    for t in _NAME_TOKEN.findall(word))
 
 
-def _in_capitals(word: str, given: bool) -> bool:
+def _is_capitals(word: str) -> bool:
+    """A word in capitals: two letters or more, all capitals, no dot (an initial,
+    "A.K.", "K.R", is not a word in capitals), not a suffix (II, III)."""
     letters = _letters(word)
-    if len(letters) < 2 or not letters.isupper():
-        return False
-    if word.lower().strip(".,") in _SUFFIXES:
-        return False
-    return not given or any(c in "AEIOUY" for c in letters.upper())
+    return ("." not in word and len(letters) >= 2 and letters.isupper()
+            and word.lower().strip(",") not in _SUFFIXES)
+
+
+def _has_vowel(word: str) -> bool:
+    return any(c in "AEIOUY" for c in _letters(word).upper())
 
 
 def _capitalise_word(word: str) -> str:
@@ -344,17 +347,38 @@ def _capitalise_word(word: str) -> str:
 def fix_capitals_in_names(author: str) -> str:
     """The author field with the names in capitals written in the usual way
     ("MAEJIMA, Ryoya and SEI, Yuichi" -> "Maejima, Ryoya and Sei, Yuichi"), with a
-    "VERIFY" warning that lists the changed names."""
+    "VERIFY" warning that lists the changed names.
+
+    Only a name divided as "Family, Given" (not an organisation between braces,
+    {NVIDIA}, {NLLB Team}; not a name in one piece).  The family name is rewritten
+    when all its words are in capitals and each has three letters or more and a vowel
+    (MAEJIMA, LYU; not PVS, GNVV, AK, nor "LE Meur", "UR Rehman"); the given name only
+    when the whole name is in capitals ("SMITH, GIDEON F."; not "Pang, Tony CY",
+    "Moigne, Jacqueline LE"), and then its words of three letters or more with a vowel
+    (not the initials JM, MY).  An initial with a dot (A.K., E.P) is never changed.  In
+    a name all in capitals, a family name of two letters is rewritten too ("XU, MING")."""
     names = re.split(r"\s+and\s+", author.strip()) if author.strip() else []
     changed = []
     for i, name in enumerate(names):
+        if name.lstrip().startswith("{") or "," not in name:
+            continue
         parts = name.split(",")
-        new_parts = []
-        for j, part in enumerate(parts):
-            given = j == len(parts) - 1 and len(parts) > 1
-            new_parts.append(" ".join(_capitalise_word(w) if _in_capitals(w, given) else w
-                                      for w in part.split(" ")))
-        new = ",".join(new_parts)
+        family, given = parts[0].split(" "), parts[-1].split(" ")
+        fam_words = [w for w in family if _letters(w)]
+        giv_words = [w for w in given if _letters(w) and "." not in w and len(_letters(w)) > 1]
+        family_caps = bool(fam_words) and all(_is_capitals(w) for w in fam_words)
+        whole_caps = family_caps and bool(giv_words) and all(_is_capitals(w) for w in giv_words)
+        if not family_caps:
+            continue
+        if not whole_caps and not all(len(_letters(w)) >= 3 and _has_vowel(w) for w in fam_words):
+            continue
+        if whole_caps and not all(_has_vowel(w) for w in fam_words):
+            continue
+        parts[0] = " ".join(_capitalise_word(w) if _is_capitals(w) else w for w in family)
+        if whole_caps:
+            parts[-1] = " ".join(_capitalise_word(w) if _is_capitals(w) and len(_letters(w)) >= 3
+                                 and _has_vowel(w) else w for w in given)
+        new = ",".join(parts)
         if new != name:
             changed.append(f"{name} -> {new}")
             names[i] = new
