@@ -52,8 +52,9 @@ def handle_ieee(entry: dict, abbr: Dict[str, str]) -> None:
         debug(2, "\tTry to find missing conference location of an IEEE conference")
         location = crossref_event_location(entry['doi'])
         if location:
-            city = location.split(',', 1)[0].strip()
-            curated = lookup_curated_city(city, abbr)
+            # the whole location: its state or country tells apart the cities of the
+            # same name (Cambridge, MA)
+            curated = lookup_curated_city(location, abbr)
             if curated:
                 location = curated
             elif ',' not in location:

@@ -292,3 +292,73 @@ def build_arxiv_etal_full(entry: dict,
     full = dict(entry)
     full['author'] = ' and '.join(cleaned)
     return full
+
+
+# Names in capitals (IEICE gives "MAEJIMA, Ryoya"; some publishers the whole name):
+# "Maejima, Ryoya".  Only a word whose letters are all capitals, with at least two
+# letters; a given name without a vowel stays as it is (initials: "JM"), and so do
+# the suffixes (II, III, IV).
+_LATEX_LETTER_COMMANDS = {"O": "o", "AE": "ae", "OE": "oe", "L": "l", "AA": "aa",
+                          "DJ": "dj", "TH": "th", "DH": "dh", "NG": "ng", "SS": "ss"}
+_NAME_TOKEN = re.compile(r"\\[A-Za-z]+|\\.|[^\W\d_]|.", re.UNICODE)
+
+
+def _letters(word: str) -> str:
+    """The letters of *word*, without the LaTeX commands (\\"{U} -> U, \\O -> O)."""
+    return "".join(t if t.isalpha() and len(t) == 1 else
+                   (t[1:] if t[1:] in _LATEX_LETTER_COMMANDS else "")
+                   for t in _NAME_TOKEN.findall(word))
+
+
+def _in_capitals(word: str, given: bool) -> bool:
+    letters = _letters(word)
+    if len(letters) < 2 or not letters.isupper():
+        return False
+    if word.lower().strip(".,") in _SUFFIXES:
+        return False
+    return not given or any(c in "AEIOUY" for c in letters.upper())
+
+
+def _capitalise_word(word: str) -> str:
+    """MAEJIMA -> Maejima, O'BRIEN -> O'Brien, JEAN-PIERRE -> Jean-Pierre,
+    M{\\"U}LLER -> M{\\"u}ller, MCDONALD -> McDonald."""
+    out, first = [], True
+    for t in _NAME_TOKEN.findall(word):
+        if t.startswith("\\") and len(t) > 1:
+            if t[1:] in _LATEX_LETTER_COMMANDS:          # a letter: \O, \AE
+                out.append(t if first else "\\" + _LATEX_LETTER_COMMANDS[t[1:]])
+                first = False
+            else:                                        # an accent: \", \H, \c
+                out.append(t)
+        elif t.isalpha():
+            out.append(t.upper() if first else t.lower())
+            first = False
+        else:
+            out.append(t)
+            if t in "-'\u2019 ":
+                first = True
+    s = "".join(out)
+    return re.sub(r"^Mc([a-z])", lambda m: "Mc" + m[1].upper(), s)
+
+
+def fix_capitals_in_names(author: str) -> str:
+    """The author field with the names in capitals written in the usual way
+    ("MAEJIMA, Ryoya and SEI, Yuichi" -> "Maejima, Ryoya and Sei, Yuichi"), with a
+    "VERIFY" warning that lists the changed names."""
+    names = re.split(r"\s+and\s+", author.strip()) if author.strip() else []
+    changed = []
+    for i, name in enumerate(names):
+        parts = name.split(",")
+        new_parts = []
+        for j, part in enumerate(parts):
+            given = j == len(parts) - 1 and len(parts) > 1
+            new_parts.append(" ".join(_capitalise_word(w) if _in_capitals(w, given) else w
+                                      for w in part.split(" ")))
+        new = ",".join(new_parts)
+        if new != name:
+            changed.append(f"{name} -> {new}")
+            names[i] = new
+    if not changed:
+        return author
+    warn("\nVERIFY if correct: names in capitals rewritten\n\t" + "\n\t".join(changed))
+    return " and ".join(names)

@@ -178,9 +178,33 @@ def springer_book(doi: str) -> Optional[Tuple[str, int, str]]:
     return _BOOKS.get(doi.lower().rsplit("_", 1)[0])
 
 
+_SERIES_VOLUMES: Optional[Dict[str, str]] = None
+
+
+def series_volume(doi: str) -> Optional[str]:
+    """Series volume of the book of a Springer chapter, for every Springer book of dblp
+    with a numbered series (LNCS, LNAI, CCIS, AISC, LNNS...), from data/springer-volumes.tsv
+    (book DOI, volume; written by ``findbib-lib volumes --series``)."""
+    global _SERIES_VOLUMES
+    if _SERIES_VOLUMES is None:
+        _SERIES_VOLUMES = {}
+        try:
+            text = (resources.files("findbib") / "data" / "springer-volumes.tsv").read_text("utf-8")
+        except (FileNotFoundError, OSError):
+            text = ""
+        for line in text.splitlines():
+            cells = line.split("\t")
+            if line.startswith("#") or len(cells) < 2 or not cells[1].strip().isdigit():
+                continue
+            _SERIES_VOLUMES[cells[0].strip().lower()] = cells[1].strip()
+    return _SERIES_VOLUMES.get(doi.lower().rsplit("_", 1)[0])
+
+
 def lncs_volume(doi: str) -> Optional[str]:
+    """Series volume of the book of a chapter: the library's books first (ECCV, ACCV),
+    then every Springer book of dblp."""
     book = springer_book(doi)
-    return book[0] if book else None
+    return book[0] if book else series_volume(doi)
 
 
 # ECCV and ACCV (Springer, LNCS): month and city of each edition, as in the findbib
@@ -248,7 +272,7 @@ def handle_springer(entry: dict) -> None:
         # Landing page unreachable (Springer "Client Challenge", 2026+):
         # take the series and conference name from CrossRef instead.
         warn("WARNING: Springer landing page blocked; using CrossRef metadata "
-              "(series volume number cannot be retrieved this way)")
+              "(series volume from the table of dblp volumes, if the book is in it)")
         crossref_info = _springer_crossref_info(entry['doi'])
         if 'series_field' in crossref_info:
             debug(2, "\t" + crossref_info['series_value'].upper()
@@ -309,6 +333,11 @@ def handle_springer(entry: dict) -> None:
         # The title of the book; the series is not a booktitle.
         entry['booktitle'] = crossref_info.get('book_title') or container
         entry.setdefault('volume', '')
+        if not entry['volume']:
+            entry['volume'] = lncs_volume(entry['doi']) or ''
+            if not entry['volume'] and 'series_field' in crossref_info:
+                warn("VERIFY: volume missing for " + entry['doi']
+                      + " (Springer page blocked) -- add it by hand, see " + entry['url'])
 
     del entry['journal']
 

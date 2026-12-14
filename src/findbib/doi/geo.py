@@ -1,54 +1,89 @@
 """Conference locations: curated ``city-...`` macros first, Nominatim (OpenStreetMap) last."""
 from __future__ import annotations
 
-from typing import Dict, Optional
+import re
+from typing import Dict, List, Optional, Set
 
-import Levenshtein as lev
 
+from .constants import CITY_ALIASES, REGION_NAMES
 from .keys import _plain
 from .log import debug, warn
 from .record import http_get
 from .settings import settings
 
 
-def lookup_curated_city(city: str, abbr: Dict[str, str]) -> Optional[str]:
-    """Match *city* against every curated ``city-...`` value in
-    ``strings.bib`` and return the full hand-verified value
-    (e.g. ``"Honolulu, Hawaii, USA"``) on a confident match, else ``None``.
+def _city_key(text: str) -> str:
+    """Lowercase letters and digits only, without accents: "Xi'an" -> "xian",
+    "Montr{\\'e}al" -> "montreal"."""
+    return re.sub(r"[^a-z0-9]", "", _plain(text).lower())
 
-    Only the text before the first comma in each ``city-`` value is
-    compared against *city*, so this matches regardless of how much (or
-    how little) detail the caller's own string carries -- it is used both
-    for genuinely bare city names (``"Cancun"``) and for CrossRef strings
-    that already have a comma but are still incomplete (``"Honolulu, HI"``
-    has no country; ``"Las Vegas, NV, USA"`` is complete but does not match
-    the curated ``"Las Vegas, Nevada, USA"`` closely enough for the later
-    whole-string abbreviation pass to catch on its own). Matching is
-    fuzzy (Levenshtein) to tolerate minor spelling/accent differences
-    (e.g. ``"Cancun"`` vs. ``"Cancún"``), but the threshold is high because
-    every candidate comes from a hand-verified table, so a confident match
-    is safe to reuse as-is, silently.
-    """
-    # accents removed on both sides: "Montreal, QC" matches "Montr{\\'e}al, Canada"
-    city_norm = _plain(city).strip().lower()
-    if not city_norm:
+
+def _regions(text: str) -> Set[str]:
+    """The parts after the city ("MA, USA" -> {"massachusetts", "usa"})."""
+    keys = (_city_key(part) for part in text.split(","))
+    return {REGION_NAMES.get(k, k) for k in keys if k}
+
+
+def _country(location: str) -> str:
+    """The last part of a location: "Cambridge, MA, USA" -> "usa"."""
+    last = _city_key(location.rsplit(",", 1)[-1]) if "," in location else ""
+    return REGION_NAMES.get(last, last)
+
+
+def city_string(location: str, abbr: Dict[str, str]) -> Optional[str]:
+    """The name of the ``city-`` string of *location*, or None.
+
+    The city (before the first comma) must be the city of the string once both are
+    without accents, spaces and punctuation ("Xi'an" is "Xian"), or one of its other
+    names (constants.CITY_ALIASES: Bengaluru, Torino), or without a final "City"
+    ("Taichung City").  Not a close name: Levenshtein made Bruges of Brussels, Toulon of
+    Toulouse, Bamberg of Hamburg (the country weighs much in "Toulon, France").  Several
+    strings of the same city (Cambridge, Massachusetts or England): the one whose
+    state or country is in *location*; none if *location* does not say which."""
+    head, _, rest = location.partition(",")
+    key = _city_key(head)
+    if not key:
         return None
-
-    best_ratio = 0.0
-    best_value: Optional[str] = None
-    for key, value in abbr.items():
-        if not key.startswith("city-"):
-            continue
-        head = _plain(value.split(",", 1)[0]).strip().lower()
-        ratio = 1.0 if head == city_norm else lev.ratio(city_norm, head)
-        if ratio > best_ratio:
-            best_ratio = ratio
-            best_value = value
-
-    if best_ratio >= 0.85 and best_value is not None:
-        debug(2, f"\tResolved city '{city}' via strings.bib -> {best_value}")
-        return best_value
+    cities = {name: value for name, value in abbr.items() if name.startswith("city-")}
+    found: List[str] = []
+    for k in (key, CITY_ALIASES.get(key, ""),
+              re.sub(r"city$", "", key) if key.endswith("city") else ""):
+        if k:
+            found = [n for n, v in cities.items() if _city_key(v.split(",", 1)[0]) == k]
+            if found:
+                break
+    if len(found) > 1:
+        regions = _regions(rest)
+        found = [n for n in found if regions & _regions(cities[n].partition(",")[2])]
+    elif found and rest.strip():
+        # one string of this name, but in another country: "Cambridge, Massachusetts,
+        # USA" is not city-cambridge-uk, "Plymouth, England, United Kingdom" not
+        # city-plymouth-usa (a state alone, "Montreal, QC", does not say the country)
+        countries = {_country(v) for v in cities.values()}
+        country = _country(location)
+        if country in countries and country != _country(cities[found[0]]):
+            found = []
+    if len(found) == 1:
+        debug(2, f"\tCity of '{location}' -> {found[0]}")
+        return found[0]
     return None
+
+
+def lookup_curated_city(location: str, abbr: Dict[str, str]) -> Optional[str]:
+    """The hand-verified value of the ``city-`` string of *location* (the city alone,
+    "Cancun", or with a state or a country, "Honolulu, HI"): "Honolulu, Hawaii, USA";
+    None if there is none (see city_string)."""
+    name = city_string(location, abbr)
+    return abbr[name] if name else None
+
+
+def abbreviate_city(entry: dict, field_name: str, abbr: Dict[str, str]) -> None:
+    """Replace the address (or location) by the name of its ``city-`` string."""
+    value = entry.get(field_name, "")
+    if value and value not in abbr:
+        name = city_string(value, abbr)
+        if name:
+            entry[field_name] = name
 
 
 def geocode_bare_city(city: str) -> Optional[str]:

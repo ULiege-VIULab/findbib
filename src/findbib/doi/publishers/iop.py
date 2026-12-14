@@ -15,7 +15,7 @@ def handle_iop(entry: dict) -> None:
 
     if 'Conference Series' in entry['booktitle']:
         debug(2, "Found IOP Conference Series")
-        entry['series'] = "s-jpcs"
+        entry['series'] = "s-iop-jpcs"
 
     # These are intentionally left for manual inspection by the user.
     entry['booktitle'] = "CHECK THIS BY HAND"

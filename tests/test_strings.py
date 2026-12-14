@@ -91,7 +91,7 @@ def test_key_has_no_space_accent_or_backslash(raw, key):
 
 
 def test_key_ignores_a_venue_to_check_by_hand():
-    entry = {"ID": "Doe2026Title", "booktitle": "CHECK THIS BY HAND", "series": "s-jpcs"}
+    entry = {"ID": "Doe2026Title", "booktitle": "CHECK THIS BY HAND", "series": "s-iop-jpcs"}
     append_venue_to_key(entry)
     assert entry["ID"] == "Doe2026Title-jpcs"
 
@@ -215,3 +215,58 @@ def test_no_ltwa_shipped_or_used():
     for p in Path(findbib.__file__).parent.rglob("*.py"):
         text = p.read_text(encoding="utf-8")
         assert "issn.org" not in text and "ltwa" not in text.lower(), p
+
+
+def test_a_different_acronym_is_another_venue():
+    # leave-one-out of strings.bib and Crossref titles of IEEE proceedings (2026-12-14):
+    # a fuzzy match used to give another conference with a different acronym
+    table = load_strings()
+    cases = {
+        "2019 IEEE International Conference on Communications (ICC)": None,               # was c-ieee-ict
+        "2026 IEEE International Conference on Communications Workshops (ICC Workshops)": None,  # was w-ieee-iccvw-past
+        "2023 26th International Conference on Electrical Machines and Systems (ICEMS)": None,   # was c-ieee-icem
+        "2018 IEEE 4th International Conference on Computer and Communications (ICCC)": "c-ieee-iccc",  # was c-ieee-infocom
+        "2025 IEEE/CVF International Conference on Computer Vision Workshops (ICCVW)": "w-ieee-iccvw",
+    }
+    for title, expected in cases.items():
+        entry = {"booktitle": title, "year": ""}
+        abbreviate_booktitle(entry, table)
+        assert entry["booktitle"] == (expected or title), title
+    # the fictitious case: the same words, another acronym
+    entry = {"booktitle": "Signal Processing (SPI)"}
+    abbreviate_booktitle(entry, {"c-spa": "Signal Processing (SPA)"})
+    assert entry["booktitle"] == "Signal Processing (SPI)"
+    # an acronym in the name of a string without one in its value
+    entry = {"booktitle": "IEEE International Symposium on Circuits and Systems (ISCAS)"}
+    abbreviate_booktitle(entry, {"c-ieee-iscas-past": "International Symposium on Circuits and Systems"})
+    assert entry["booktitle"] == "c-ieee-iscas-past"
+
+
+def test_a_city_is_the_same_city_not_a_close_name():
+    # leave-one-out of the city- strings and Crossref locations of IEEE conferences
+    # (2026-12-14): Levenshtein gave another city of the same country
+    from findbib.doi.constants import CITY_ALIASES
+    from findbib.doi.geo import city_string
+    table = load_strings()
+    without = lambda name: {k: v for k, v in table.items() if k != name}
+    assert city_string("Bruges, Belgium", without("city-bruges")) is None      # was Brussels
+    assert city_string("Toulon, France", without("city-toulon")) is None       # was Toulouse
+    assert city_string("Bamberg, Germany", table) is None                      # was Hamburg
+    assert city_string("Yangzhou, China", table) is None                       # was Hangzhou
+    assert city_string("Bruges, Belgium", table) == "city-bruges"
+    assert city_string("Xi'an, China", table) == "city-xian"
+    assert city_string("Montreal, QC, Canada", table) == "city-montreal"
+    assert city_string("Bengaluru, India", table) == "city-bangalore"           # other name
+    assert city_string("Taichung City, Taiwan", table) == "city-taichung"
+    # the same name: the state or the country tells which; nothing if it does not
+    assert city_string("Cambridge, MA, USA", table) == "city-cambridge-ma"
+    assert city_string("Cambridge, United Kingdom", table) == "city-cambridge-uk"
+    assert city_string("Cambridge", table) is None
+    assert city_string("Cambridge, Massachusetts, USA", without("city-cambridge-ma")) is None
+    assert city_string("Plymouth, England, United Kingdom", table) is None     # city-plymouth-usa
+    assert city_string("Honolulu, HI", table) == "city-honolulu"
+    assert city_string("London, United Kingdom", table) == "city-london"       # "London, England"
+    # every other name is the name of a city of strings.bib
+    heads = {re.sub(r"[^a-z]", "", v.split(",")[0].lower())
+             for k, v in table.items() if k.startswith("city-")}
+    assert set(CITY_ALIASES.values()) <= heads

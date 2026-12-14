@@ -23,7 +23,12 @@ FIELD_TYPES: Dict[str, Tuple[str, ...]] = {
     'location':  ('city',),
 }
 OWNERS = frozenset({'ieee', 'ieeeacm', 'acm', 'springer', 'elsevier', 'wiley', 'informa',
-                    'sage', 'mdpi', 'frontiers', 'oxford', 'spie'})
+                    'sage', 'mdpi', 'frontiers', 'oxford', 'spie', 'iop', 'iet',
+                    'acpi', 'aims', 'allerton', 'annurev', 'apa', 'compositio', 'cspm', 'cup',
+                    'degruyter', 'ems', 'iaes', 'informs', 'intlpress', 'jmir', 'jstor', 'kcgs',
+                    'modestum', 'msp', 'nnp', 'sbmac', 'scitepress', 'sgs', 'siam', 'ucpress', 'wk',
+                    'ams', 'edp', 'ims', 'isoc', 'nit', 'pas', 'tai', 'wsp',
+                    'begell', 'impa', 'usenix'})
 #: Types whose name contains the acronym of a venue.
 VENUE_TYPES = frozenset({'j', 'e', 'c', 'w', 'b', 's'})
 

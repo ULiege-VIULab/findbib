@@ -177,6 +177,14 @@ def test_eccv_volume_from_the_table():
     assert lncs_volume("10.1007/978-3-999-99999-9_1") is None
 
 
+def test_series_volume_of_any_springer_book_from_dblp():
+    # CGI 2020 (Advances in Computer Graphics, LNCS 12221), not a book of the library
+    from findbib.doi.publishers.springer import lncs_volume, series_volume
+    assert series_volume("10.1007/978-3-030-61864-3_3") == "12221"
+    assert lncs_volume("10.1007/978-3-030-61864-3_3") == "12221"
+    assert series_volume("10.1007/978-3-999-99999-9_1") is None
+
+
 def test_non_breaking_spaces_of_springer_titles():
     from findbib.doi.pipeline import _normalise_base_entry
     entry = {"title": "Learning Semantic Correspondence with Sparse Annotations",
@@ -351,3 +359,29 @@ def test_group_authors_and_first_author_of_the_key():
 def test_empty_pages_only_where_they_can_be_filled(entry, expected):
     from findbib.doi.pages import wants_empty_pages
     assert wants_empty_pages(entry) is expected
+
+
+def test_names_in_capitals():
+    from findbib.doi.authors import fix_capitals_in_names
+    assert fix_capitals_in_names("MAEJIMA, Ryoya and SEI, Yuichi") == "Maejima, Ryoya and Sei, Yuichi"
+    assert fix_capitals_in_names("O'BRIEN, JEAN-PIERRE and MCDONALD, JM") == \
+        "O'Brien, Jean-Pierre and McDonald, JM"           # JM: initials, kept
+    assert fix_capitals_in_names('M{\\"U}LLER, Hans') == 'M{\\"u}ller, Hans'
+    assert fix_capitals_in_names("SMITH, III, John") == "Smith, III, John"
+    assert fix_capitals_in_names("Van Droogenbroeck, Marc and Li, X.") == \
+        "Van Droogenbroeck, Marc and Li, X."              # unchanged
+    assert fix_capitals_in_names("LI, Xiaoyu") == "Li, Xiaoyu"
+
+
+def test_title_in_capitals():
+    from findbib.doi.titles import fix_capitals_in_title, in_capitals
+    assert fix_capitals_in_title("DEEP LEARNING FOR THE DETECTION OF GAUSSIAN NOISE IN 3D IMAGES") == \
+        "Deep Learning for the Detection of Gaussian Noise in 3D Images"
+    assert fix_capitals_in_title("A STATE-OF-THE-ART REVIEW: ON THE USE OF IOT") == \
+        "A State-of-the-Art Review: On the Use of IoT"
+    from findbib.doi.titles import protect
+    assert protect(fix_capitals_in_title("A CNN FOR DETECTING ITS OWN ERRORS WITH LSTM")) == \
+        "A {CNN} for Detecting Its Own Errors with {LSTM}"
+    assert not in_capitals("SNIP")                        # one acronym: not a title in capitals
+    assert not in_capitals("A Review of CNN Models")
+    assert fix_capitals_in_title("A Review of CNN Models") == "A Review of CNN Models"

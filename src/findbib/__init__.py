@@ -3,4 +3,4 @@
 findbib succeeds the doi2bib script of Marc Van Droogenbroeck and Renaud
 Vandeghen; the DOI pipeline lives in :mod:`findbib.doi`.
 """
-__version__ = "1.0.0"
+__version__ = "1.1.0"

@@ -8,9 +8,11 @@ from bibtexparser.bparser import BibTexParser
 from bibtexparser.customization import homogenize_latex_encoding
 
 from .authors import (author_list_has_et_al, build_arxiv_etal_full, build_arxiv_etal_short,
-                      fetch_arxiv_authors, organize_authors)
+                      fetch_arxiv_authors, fix_capitals_in_names,
+                      organize_authors)
 from .crossref import crossref_work, crossref_work_type
 from .formatting import format_as_bibtex
+from .geo import abbreviate_city
 from .keys import append_venue_to_key, brace_groups, build_bibtex_key
 from .log import debug, warn
 from .matching import abbreviate_booktitle, abbreviate_field, abbreviate_journal
@@ -29,6 +31,7 @@ from .publishers.springer import apply_springer_cv_case, handle_springer
 from .record import current, http_get
 from .settings import FB_VERSION, settings
 from .strings import load_strings
+from .titles import fix_capitals_in_title
 
 
 class DoiError(RuntimeError):
@@ -108,11 +111,14 @@ def _normalise_base_entry(entry: dict) -> None:
     if re.match(r"^IEEE Comput(?:er|\.)? S(?:oc|co)(?:\.|iety)?(?: Press)?$", entry.get('publisher', '').strip()):
         entry['publisher'] = "IEEE Computer Society"
     # Authors -----------------------------------------------------------------
-    entry['author'] = organize_authors(entry['author'])
+    # Names in capitals (IEICE: "MAEJIMA, Ryoya"): "Maejima, Ryoya", before the key
+    entry['author'] = fix_capitals_in_names(organize_authors(entry['author']))
 
     # Title: drop the leading { and trailing } around capitalised letters -----
     entry['title'] = re.sub(r'\{', '', entry['title'])
     entry['title'] = re.sub(r'\}', '', entry['title'])
+    # Title in capitals ("DEEP LEARNING FOR ..."): in title case
+    entry['title'] = fix_capitals_in_title(entry['title'])
 
     # Crossref occasionally returns ``http://dx.doi.org`` instead of HTTPS.
     if 'url' in entry:
@@ -322,7 +328,8 @@ def get_entry(doi: str) -> str:
     # 10. Abbreviate the address and the publisher --------------------------
     if 'address' in entry:
         debug(2, "\nTry to find abbreviated conference location for " + entry['address'])
-        abbreviate_field(entry, 'address', abbr, threshold=0.8)
+        # the same city only, not a close name (geo.city_string)
+        abbreviate_city(entry, 'address', abbr)
     abbreviate_field(entry, 'publisher', abbr, threshold=0.9)
 
     # 11. Small finishing touches -------------------------------------------

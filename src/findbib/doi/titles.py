@@ -16,9 +16,12 @@ of a word: the braces of the authors around a part of a word ({S}cam2{P}rompt,
 from __future__ import annotations
 
 import re
-from typing import List, Tuple
+from functools import lru_cache
+from importlib import resources
+from typing import FrozenSet, List, Tuple
 
 from .constants import ACRONYMS, ALGORITHMS, CITIES, COUNTRIES, MULTI_D, PROPER_NAMES
+from .log import warn
 
 _LISTED = ACRONYMS + ALGORITHMS + CITIES + COUNTRIES + MULTI_D + PROPER_NAMES
 _WORDS = {w for w in _LISTED if re.fullmatch(r"\w+", w)}
@@ -84,3 +87,68 @@ def protect(title: str) -> str:
         pos = m.end()
     out.append(_protect_plain(title[pos:]))
     return "".join(out)
+
+
+# Titles in capitals ("DEEP LEARNING FOR SOCCER"): in title case, the small words in
+# lowercase, the listed names as listed (GAUSSIAN -> Gaussian, IOT -> IoT), a word
+# with a digit (3D, 5G) and a known acronym (data/acronyms.txt: CNN, LSTM) as they are.
+# Other acronyms are not known: a "VERIFY" warning.
+_SMALL = {"a", "an", "the", "and", "but", "or", "nor", "for", "so", "yet", "as", "at",
+          "by", "in", "of", "off", "on", "per", "to", "up", "via", "vs", "with", "from",
+          "into", "onto", "over", "upon"}
+# not a listed name that is also an English word: ITS (Intelligent Transportation
+# Systems) is "its" in "A CNN FOR DETECTING ITS OWN ERRORS"
+_ENGLISH = {"its", "it", "is", "us", "am", "be", "we", "he", "me", "my", "no", "so", "do", "go"}
+_BY_CAPITALS = {w.upper(): w for w in _LISTED
+                if re.fullmatch(r"\w+", w) and w.lower() not in _ENGLISH}
+
+
+@lru_cache(maxsize=None)
+def capitals_acronyms() -> FrozenSet[str]:
+    """The acronyms kept in capitals in a title in capitals (data/acronyms.txt, from
+    the titles of the findbib library): CNN, LSTM, MODIS..."""
+    text = (resources.files("findbib") / "data" / "acronyms.txt").read_text("utf-8")
+    return frozenset(w.strip() for w in text.splitlines()
+                     if w.strip() and not w.startswith("#"))
+
+
+def in_capitals(title: str) -> bool:
+    """True if the title has no lowercase letter and at least three words of
+    letters (a title made of one acronym, "SNIP", is not a title in capitals)."""
+    plain = _KEEP.sub(" ", title)
+    words = re.findall(r"[^\W\d_]{2,}", plain)
+    return not any(c.islower() for c in plain) and len(words) >= 3
+
+
+def fix_capitals_in_title(title: str) -> str:
+    """The title in title case if it is in capitals, else the title unchanged."""
+    if not in_capitals(title):
+        return title
+    out, pos, first = [], 0, True
+    for m in re.finditer(r"\\[A-Za-z]+|\$[^$]*\$|\{[^{}]*\}|[\w']+|[^\w\s]", title):
+        out.append(title[pos:m.start()])
+        w, pos = m[0], m.end()
+        if w[0] in "\\${" or not any(c.isalpha() for c in w):
+            out.append(w)
+        elif any(c.isdigit() for c in w):
+            out.append(w)
+            first = False
+        elif w in _BY_CAPITALS:
+            out.append(_BY_CAPITALS[w])
+            first = False
+        elif w in capitals_acronyms():        # kept: the braces come with titles.protect
+            out.append(w)
+            first = False
+        elif w.lower() in _SMALL and not first:
+            out.append(w.lower())
+        else:
+            k = next(i for i, c in enumerate(w) if c.isalpha())    # 'ECOLE (\'ECOLE)
+            out.append(w[:k + 1] + w[k + 1:].lower())
+            first = False
+        if w in (":", "?", "!", ".", "--"):
+            first = True
+    out.append(title[pos:])
+    new = "".join(out)
+    warn("\nVERIFY if correct: title in capitals rewritten (acronyms in lowercase?)\n\t"
+         + title + "\n\t-> " + new)
+    return new

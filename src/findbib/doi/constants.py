@@ -176,3 +176,43 @@ BIBTEX_FIELD_ORDER: Tuple[str, ...] = (
     'eprint', 'address', 'editor', 'keywords', 'fb-version',
     'eprinttype', 'note', 'doi', 'url',
 )
+
+
+# --- Cities (geo.city_string) ------------------------------------------------
+# Other names of the cities of strings.bib (the name before the first comma, in
+# lowercase letters only): the name of the city in its language, an old name.
+CITY_ALIASES: Dict[str, str] = {
+    'bengaluru': 'bangalore', 'bombay': 'mumbai', 'madras': 'chennai', 'calcutta': 'kolkata',
+    'peking': 'beijing', 'macao': 'macau', 'cracow': 'krakow', 'goteborg': 'gothenburg',
+    'marrakesh': 'marrakech', 'torino': 'turin', 'roma': 'rome', 'milano': 'milan',
+    'firenze': 'florence', 'venezia': 'venice', 'napoli': 'naples', 'lisboa': 'lisbon',
+    'praha': 'prague', 'wien': 'vienna', 'munchen': 'munich', 'muenchen': 'munich',
+    'kobenhavn': 'copenhagen', 'bruxelles': 'brussels', 'brussel': 'brussels',
+    'bucuresti': 'bucharest', 'sevilla': 'seville', 'denhaag': 'thehague',
+    'sgravenhage': 'thehague', 'quebec': 'quebeccity', 'washingtondc': 'washington',
+}
+# The codes of the states and provinces (USA, Canada, Australia) and other names of
+# countries, to tell apart the cities of the same name: "Cambridge, MA, USA".
+REGION_NAMES: Dict[str, str] = {
+    'al': 'alabama', 'ak': 'alaska', 'az': 'arizona', 'ar': 'arkansas', 'ca': 'california',
+    'co': 'colorado', 'ct': 'connecticut', 'de': 'delaware', 'dc': 'districtofcolumbia',
+    'fl': 'florida', 'ga': 'georgia', 'hi': 'hawaii', 'id': 'idaho', 'il': 'illinois',
+    'in': 'indiana', 'ia': 'iowa', 'ks': 'kansas', 'ky': 'kentucky', 'la': 'louisiana',
+    'me': 'maine', 'md': 'maryland', 'ma': 'massachusetts', 'mi': 'michigan',
+    'mn': 'minnesota', 'ms': 'mississippi', 'mo': 'missouri', 'mt': 'montana',
+    'ne': 'nebraska', 'nv': 'nevada', 'nh': 'newhampshire', 'nj': 'newjersey',
+    'nm': 'newmexico', 'ny': 'newyork', 'nc': 'northcarolina', 'nd': 'northdakota',
+    'oh': 'ohio', 'ok': 'oklahoma', 'or': 'oregon', 'pa': 'pennsylvania',
+    'ri': 'rhodeisland', 'sc': 'southcarolina', 'sd': 'southdakota', 'tn': 'tennessee',
+    'tx': 'texas', 'ut': 'utah', 'vt': 'vermont', 'va': 'virginia', 'wa': 'washington',
+    'wv': 'westvirginia', 'wi': 'wisconsin', 'wy': 'wyoming',
+    'ab': 'alberta', 'bc': 'britishcolumbia', 'mb': 'manitoba', 'nb': 'newbrunswick',
+    'nl': 'newfoundlandandlabrador', 'ns': 'novascotia', 'on': 'ontario',
+    'pe': 'princeedwardisland', 'qc': 'quebec', 'sk': 'saskatchewan',
+    'nsw': 'newsouthwales', 'qld': 'queensland', 'vic': 'victoria', 'tas': 'tasmania',
+    'us': 'usa', 'unitedstates': 'usa', 'unitedstatesofamerica': 'usa',
+    'uk': 'unitedkingdom', 'greatbritain': 'unitedkingdom', 'gb': 'unitedkingdom',
+    # strings.bib: "London, England", "Edinburgh, Scotland"
+    'england': 'unitedkingdom', 'scotland': 'unitedkingdom', 'wales': 'unitedkingdom',
+    'northernireland': 'unitedkingdom',
+}

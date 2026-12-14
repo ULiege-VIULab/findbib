@@ -57,6 +57,8 @@ c-emnlp	2023	dec	city-singapore	10.18653/v1/2023.emnlp-main.
 c-emnlp	2024	nov	city-miami	10.18653/v1/2024.emnlp-main.
 c-emnlp	2025	nov	city-suzhou	10.18653/v1/2025.emnlp-main.
 c-emnlp	2026	oct	city-budapest	10.18653/2026.emnlp-main.
+c-iclr	2013	may	city-scottsdale	
+c-iclr	2014	apr	city-banff	
 c-iclr	2015	may	city-sandiego	
 c-iclr	2016	may	city-sanjuan	
 c-iclr	2017	apr	city-toulon	
@@ -69,6 +71,28 @@ c-iclr	2023	may	city-kigali
 c-iclr	2024	may	city-vienna	
 c-iclr	2025	apr	city-singapore	
 c-iclr	2026	apr	city-rio	
+c-icml	1993	jun	city-amherst	10.1016/b978-1-55860-307-3.
+c-icml	1994	jul	city-newbrunswick	10.1016/b978-1-55860-335-6.
+c-icml	1995	jul	city-tahoecity	10.1016/b978-1-55860-377-6.
+c-icml	1996	jul	city-bari	
+c-icml	1997	jul	city-nashville	
+c-icml	1998	jul	city-madison	
+c-icml	1999	jun	city-bled	
+c-icml	2000	jun	city-stanford	
+c-icml	2001	jun	city-williamstown	
+c-icml	2002	jul	city-sydney	
+c-icml	2003	aug	city-washington	
+c-icml	2004	jul	city-banff	10.1145/1015330.
+c-icml	2005	aug	city-bonn	10.1145/1102351.
+c-icml	2006	jun	city-pittsburgh	10.1145/1143844.
+c-icml	2007	jun	city-corvallis	10.1145/1273496.
+c-icml	2008	jul	city-helsinki	10.1145/1390156.
+c-icml	2009	jun	city-montreal	10.1145/1553374.
+c-icml	2010	jun	city-haifa	
+c-icml	2011	jun	city-bellevue	
+c-icml	2012	jun	city-edinburgh	
+c-icml	2013	jun	city-atlanta	
+c-icml	2014	jun	city-beijing	
 c-icml	2015	jul	city-lille	
 c-icml	2016	jun	city-newyork	
 c-icml	2017	aug	city-sydney	
@@ -113,8 +137,8 @@ c-ieee-cvpr-society	1998	jun	city-santabarbara	10.1109/cvpr.1998.
 c-ieee-cvpr-society	1999	jun	city-fortcollins	10.1109/cvpr.1999.
 c-ieee-cvpr-society	2001	dec	city-kauai	10.1109/cvpr.2001.
 c-ieee-cvpr-society	2003	jun	city-madison	10.1109/cvpr.2003.
-c-ieee-cvpr-society	2004	jun	city-washington	10.1109/cvpr.2004.
-c-ieee-cvpr-society	2005	jun	city-sandiego	10.1109/cvpr.2005.
+c-ieee-cvpr-society	2004	jun	city-washington	
+c-ieee-cvpr-society	2005	jun	city-sandiego	
 c-ieee-cvpr-society	2006	jun	city-newyork	10.1109/cvpr.2006.
 c-ieee-cvpr-society	2010	jun	city-sanfrancisco	10.1109/cvpr.2010.
 c-ieee-icassp	2015	apr	city-brisbane	10.1109/icassp.2015.
@@ -133,6 +157,19 @@ c-ieee-iccv	2019	oct	city-seoul	10.1109/iccv.2019.
 c-ieee-iccv	2021	oct	city-montreal	10.1109/iccv48922.2021.
 c-ieee-iccv	2023	oct	city-paris	10.1109/iccv51070.2023.
 c-ieee-iccv	2025	oct	city-honolulu	10.1109/iccv51701.2025.
+c-ieee-iccv-past	1988	dec	city-tampa	10.1109/ccv.1988.
+c-ieee-iccv-past	1990	dec	city-osaka	10.1109/iccv.1990.
+c-ieee-iccv-past	1993	may	city-berlin	10.1109/iccv.1993.
+c-ieee-iccv-past	1995	jun	city-cambridge-ma	10.1109/iccv.1995.
+c-ieee-iccv-past	1998	jan	city-bombay	10.1109/iccv.1998.
+c-ieee-iccv-past	1999	sep	city-kerkyra	10.1109/iccv.1999.
+c-ieee-iccv-past	2001	jul	city-vancouver	10.1109/iccv.2001.
+c-ieee-iccv-past	2003	oct	city-nice	10.1109/iccv.2003.
+c-ieee-iccv-past	2005	oct	city-beijing	10.1109/iccv.2005.
+c-ieee-iccv-past	2007	oct	city-rio	10.1109/iccv.2007.
+c-ieee-iccv-past	2009	sep	city-kyoto	10.1109/iccv.2009.
+c-ieee-iccv-past	2011	nov	city-barcelona	10.1109/iccv.2011.
+c-ieee-iccv-past	2013	dec	city-sydney	10.1109/iccv.2013.
 c-ieee-iccv-past	2015	dec	city-santiago	10.1109/iccv.2015.
 c-ieee-iccv-past	2017	oct	city-venice	10.1109/iccv.2017.
 c-ieee-icip	2015	sep	city-quebec	10.1109/icip.2015.
@@ -186,6 +223,34 @@ c-nips	2023	dec	city-neworleans
 c-nips	2024	dec	city-vancouver	
 c-nips	2025	dec	city-sandiego	
 c-nips-dataset	2021	dec	city-virtual	
+c-nips-past	1987	nov	city-denver	
+c-nips-past	1988	nov	city-denver	
+c-nips-past	1989	nov	city-denver	
+c-nips-past	1990	nov	city-denver	
+c-nips-past	1991	dec	city-denver	
+c-nips-past	1992	nov	city-denver	
+c-nips-past	1993	nov	city-denver	
+c-nips-past	1994	nov	city-denver	
+c-nips-past	1995	nov	city-denver	
+c-nips-past	1996	dec	city-denver	
+c-nips-past	1997	dec	city-denver	
+c-nips-past	1998	nov	city-denver	
+c-nips-past	1999	nov	city-denver	
+c-nips-past	2000	nov	city-denver	
+c-nips-past	2001	dec	city-vancouver	
+c-nips-past	2002	dec	city-vancouver	
+c-nips-past	2003	dec	city-vancouver	
+c-nips-past	2004	dec	city-vancouver	
+c-nips-past	2005	dec	city-vancouver	
+c-nips-past	2006	dec	city-vancouver	
+c-nips-past	2007	dec	city-vancouver	
+c-nips-past	2008	dec	city-vancouver	
+c-nips-past	2009	dec	city-vancouver	
+c-nips-past	2010	dec	city-vancouver	
+c-nips-past	2011	dec	city-granada	
+c-nips-past	2012	dec	city-laketahoe	
+c-nips-past	2013	dec	city-laketahoe	
+c-nips-past	2014	dec	city-montreal	
 c-nips-past	2015	dec	city-montreal	
 c-nips-past	2016	dec	city-barcelona	
 c-nips-past	2017	dec	city-longbeach	
@@ -195,6 +260,19 @@ c-springer-accv	2020	nov	city-kyoto
 c-springer-accv	2022	dec	city-macau	
 c-springer-accv	2024	dec	city-hanoi	
 c-springer-accv	2026	dec	city-osaka	
+c-springer-eccv	1990	apr	city-antibes	
+c-springer-eccv	1992	may	city-santamargheritaligure	
+c-springer-eccv	1994	may	city-stockholm	
+c-springer-eccv	1996	apr	city-cambridge-uk	
+c-springer-eccv	1998	jun	city-freiburg	
+c-springer-eccv	2000	jun	city-dublin	
+c-springer-eccv	2002	may	city-copenhagen	
+c-springer-eccv	2004	may	city-prague	
+c-springer-eccv	2006	may	city-graz	
+c-springer-eccv	2008	oct	city-marseille	
+c-springer-eccv	2010	sep	city-heraklion	
+c-springer-eccv	2012	oct	city-florence	
+c-springer-eccv	2014	sep	city-zurich	
 c-springer-eccv	2016	oct	city-amsterdam	
 c-springer-eccv	2018	sep	city-munich	
 c-springer-eccv	2020	aug	city-glasgow	
@@ -219,9 +297,14 @@ w-ieee-cvprw	2022	jun	city-neworleans	10.1109/cvprw56347.2022.
 w-ieee-cvprw	2023	jun	city-vancouver	10.1109/cvprw59228.2023.
 w-ieee-cvprw	2024	jun	city-seattle	10.1109/cvprw63382.2024.
 w-ieee-cvprw	2025	jun	city-nashville	10.1109/cvprw67362.2025.
+w-ieee-cvprw-conf	2003	jun	city-madison	10.1109/cvprw.2003.
+w-ieee-cvprw-conf	2004	jun	city-washington	
+w-ieee-cvprw-conf	2006	jun	city-newyork	10.1109/cvprw.2006.
 w-ieee-cvprw-conference	2015	jun	city-boston	10.1109/cvprw.2015.
 w-ieee-cvprw-conference	2016	jun	city-lasvegas	10.1109/cvprw.2016.
 w-ieee-cvprw-conference	2017	jul	city-honolulu	10.1109/cvprw.2017.
+w-ieee-cvprw-society	2005	jun	city-sandiego	
+w-ieee-cvprw-society	2008	jun	city-anchorage	10.1109/cvprw.2008.
 w-ieee-cvprw-society	2009	jun	city-miami	10.1109/cvprw.2009.
 w-ieee-iccvw	2019	oct	city-seoul	
 w-ieee-iccvw	2021	oct	city-montreal	10.1109/iccvw54120.2021.
@@ -247,6 +330,7 @@ w-springer-accvw	2018	dec	city-perth
 w-springer-accvw	2020	nov	city-kyoto	
 w-springer-accvw	2022	dec	city-macau	
 w-springer-accvw	2024	dec	city-hanoi	
+w-springer-accvw	2026	dec	city-osaka	
 w-springer-eccvw	2016	oct	city-amsterdam	
 w-springer-eccvw	2018	sep	city-munich	
 w-springer-eccvw	2020	aug	city-glasgow	

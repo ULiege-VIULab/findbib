@@ -9,7 +9,7 @@ from typing import Dict, Optional, Tuple
 import Levenshtein as lev
 
 from .log import debug, warn
-from .strings import strings_for
+from .strings import acronym_of_name, strings_for
 
 
 def best_match(name: str, abbr: Dict[str, str]) -> Tuple[float, str]:
@@ -83,6 +83,33 @@ def same_name(value: str, abbr: Dict[str, str]) -> str:
     return ''
 
 
+def _trailing_acronym(text: str) -> str:
+    """The acronym between parentheses at the end ("... Computing (CLOUD)" -> "CLOUD"),
+    in capitals, without punctuation, "Workshops" as "W" ("ICCV Workshops" -> "ICCVW");
+    '' if none."""
+    m = re.search(r"\(([^()]*)\)\s*$", text)
+    if not m:
+        return ''
+    return re.sub(r"[^A-Z0-9]", "", re.sub(r"\bWORKSHOPS?\b", "W", m[1].upper()))
+
+
+def same_acronym(value: str, abbr: Dict[str, str]) -> Dict[str, str]:
+    """The strings of *abbr* that a venue ending in "(ACRONYM)" may be: those whose value
+    ends in the same acronym, or, without an acronym in their value, whose name has it
+    (c-ieee-iscas-past for "(ISCAS)").  Otherwise "Cloud Computing (CLOUD)" became
+    "Cluster Computing (CLUSTER)" and "Communications (ICC)" "Telecommunications (ICT)".
+    All of *abbr* if *value* does not end in an acronym."""
+    acronym = _trailing_acronym(value)
+    if not acronym:
+        return abbr
+    kept = {}
+    for name, text in abbr.items():
+        other = _trailing_acronym(text) or re.sub(r"[^A-Z0-9]", "", acronym_of_name(name).upper())
+        if other == acronym:
+            kept[name] = text
+    return kept
+
+
 def use_exact_string(entry: dict, field_name: str, abbr: Dict[str, str]) -> None:
     """Replace the value by the name of the string that has exactly this value."""
     value = entry.get(field_name, '')
@@ -132,7 +159,9 @@ def abbreviate_journal(entry: dict, abbr: Dict[str, str]) -> None:
 
     if entry['journal'] in abbr:              # set by one of the handlers
         return
-    abbr = strings_for('journal', abbr)
+    abbr = same_acronym(entry['journal'], strings_for('journal', abbr))
+    if not abbr:
+        return
     best_ratio, best_key = best_match(entry['journal'], abbr)
     if best_ratio > 0:
         debug(
@@ -168,12 +197,14 @@ def abbreviate_booktitle(entry: dict, abbr: Dict[str, str]) -> None:
 
     before = entry['booktitle']
     if before not in abbr:
-        found = same_name(clean_booktitle(before), strings_for('booktitle', abbr))
+        # only the strings with the same acronym, if the booktitle ends in one
+        venues = same_acronym(clean_booktitle(before), strings_for('booktitle', abbr))
+        found = same_name(clean_booktitle(before), venues)
         if found:
             debug(2, "Booktitle " + before + " is " + found)
             entry['booktitle'] = found
-        else:
-            abbreviate_field(entry, 'booktitle', abbr, threshold=0.8, warn_below=0.9)
+        elif venues:
+            abbreviate_field(entry, 'booktitle', venues, threshold=0.8, warn_below=0.9)
     # BUGFIX: mirror abbreviate_journal's cleanup. Once booktitle has been
     # replaced by its abbreviation macro (e.g. "Computer Vision - ECCV 2024"
     # -> eccv), a leftover shortjournalproceedings field is redundant -- and
